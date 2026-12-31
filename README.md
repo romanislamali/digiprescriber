@@ -4,8 +4,8 @@ Bangladesh-first digital prescription and doctor practice management SaaS.
 [DigiPrescriber_Product_Architecture_and_Roadmap.md](docs/architecture/DigiPrescriber_Product_Architecture_and_Roadmap.md)
 is the product and architecture baseline. Decisions are recorded in [docs/decisions](docs/decisions).
 
-**Status:** engineering foundation. The identity, tenancy and audit tables exist, with isolation
-tests, but there is no sign-in, tenant gateway or clinical functionality yet. Do not enter real patient data.
+**Status:** engineering foundation. The identity, tenancy and audit tables, tenant gateway and audit
+writer exist, with tests, but there is no sign-in or clinical functionality yet. Do not enter real patient data.
 
 ## Layout
 
@@ -75,6 +75,8 @@ pnpm build
 ## Rules
 
 - Never commit `.env`, `.env.database` or any secret. Add new API variables to `.env.example` and `apps/api/src/config/env.ts`.
+- Reach tenant data only through `TenantDatabase.run`, and record an audit event with identifiers and field
+  names only, never patient details.
 - Raw database clients stay inside `apps/api/src/database`. Lint blocks importing them elsewhere.
 - A migration that changes policies or grants must also update the approved list in
   `apps/api/test/catalogue.integration.test.ts`.

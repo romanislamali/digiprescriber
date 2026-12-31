@@ -1,7 +1,8 @@
 # Tenancy, identity and security architecture
 
-- **Status:** Approved on 2026-12-31. The database roles and first migration are implemented; the tenant
-  gateway, sign-in, sessions, MFA and verification are not. See the [schema design](schema-v1/README.md).
+- **Status:** Approved on 2026-12-31. The database roles, first migration, tenant gateway and audit writer
+  are implemented. Sign-in, sessions, MFA and verification are not. See the
+  [schema design](schema-v1/README.md).
 - **Date:** 2026-12-31
 - **Reviewer:** product owner
 - **Related:** [architecture baseline](DigiPrescriber_Product_Architecture_and_Roadmap.md) sections 3, 6, 10 and 13; [decision records](../decisions)
@@ -264,9 +265,10 @@ There are no jobs yet. When they arrive:
 ### The tenant gateway
 
 ```ts
-// Illustration of the interface, not an implementation.
-tenantDb.run(principal, 'patient.read', async (tx, ctx) => {
-  return tx.patient.findMany({ where: { tenantId: ctx.tenantId } });
+tenantDatabase.run(caller, 'patient.read', async (tx, context) => {
+  const patients = await tx.patient.findMany({ where: { tenantId: context.tenantId } });
+  context.audit({ action: 'patient.list', resourceType: 'patient', resultCount: patients.length });
+  return patients;
 });
 ```
 
@@ -274,8 +276,13 @@ tenantDb.run(principal, 'patient.read', async (tx, ctx) => {
   context, checks membership and permission, then calls the function.
 - **The permission is a required argument.** A developer cannot get a database handle without
   naming one.
-- The raw Prisma clients stay private to the database module. Lint rules and an architecture test
-  prevent importing them elsewhere.
+- **Recording an audit event is required.** An operation that records none is rolled back.
+- Audit events are written as the last statement. If code swallows a database error, PostgreSQL turns the
+  commit into a silent rollback; the audit write fails first, so success is never reported.
+- To refuse a request, code throws `AuditedRefusal`. The work is rolled back, and the refusal is still recorded.
+- `tx` offers only the tables features need. It has no raw SQL and no direct access to audit events.
+- The raw Prisma clients stay private to the database module. Lint rules prevent
+  importing them elsewhere.
 - Queries still filter by `tenantId`. RLS is the second layer, not the only one.
 - Raw SQL must be parameterized. `$queryRawUnsafe` and `$executeRawUnsafe` are banned by lint.
 
@@ -541,8 +548,8 @@ or old and new values. Changes list field names only; prescription versions pres
 | Refused request                    | Still refused; the missing event raises an alert                                                   |
 | Sign-out and session revocation    | **Proceeds**, because leaving a session active is worse; the missing event raises an alert         |
 
-Each failure writes an error log with the request ID and action but no clinical content, and increases an
-`audit_write_failures` counter. Any increase alerts an operator. The interface keeps the doctor's unsaved
+Each failure writes an `audit_write_failure` error log with the request ID, action and a running count,
+but no clinical content. Production monitoring must alert on that log entry; it is not set up yet. The interface keeps the doctor's unsaved
 text and explains that the work is not saved.
 
 The database owner could still alter history. Before real patient data is used, events should also be

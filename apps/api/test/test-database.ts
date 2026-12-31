@@ -6,9 +6,8 @@ export const TEST_DATABASE = 'digiprescriber_test';
 export function testDatabaseEnv(): Record<string, string> {
   loadDatabaseEnv();
   return Object.fromEntries(
-    ['DATABASE_APP_URL', 'DATABASE_AUTH_URL', 'DATABASE_MIGRATION_URL'].map((name) => [
-      name,
-      withDatabase(requireLocalUrl(name), TEST_DATABASE),
-    ]),
+    ['DATABASE_ADMIN_URL', 'DATABASE_APP_URL', 'DATABASE_AUTH_URL', 'DATABASE_MIGRATION_URL'].map(
+      (name) => [name, withDatabase(requireLocalUrl(name), TEST_DATABASE)],
+    ),
   );
 }

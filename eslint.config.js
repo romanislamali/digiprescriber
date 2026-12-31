@@ -34,7 +34,14 @@ export default defineConfig([
         {
           patterns: [
             {
-              group: ['**/generated/prisma/**', '**/prisma-clients.js', '@prisma/*', 'pg'],
+              group: [
+                '**/generated/prisma/**',
+                '!**/generated/prisma/enums.js',
+                '**/prisma-clients.js',
+                '**/audit-writer.js',
+                '@prisma/*',
+                'pg',
+              ],
               message: 'Use what src/database exports; raw database clients are private to it.',
             },
           ],

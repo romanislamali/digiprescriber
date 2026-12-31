@@ -1,6 +1,7 @@
 # 0006. Permissions defined in code, and doctor verification
 
-- Status: Accepted by the product owner on 2026-12-31; not implemented yet
+- Status: Accepted by the product owner on 2026-12-31; role permissions are
+  implemented, route checks and verification are not
 - Date: 2026-12-31
 
 ## Decision

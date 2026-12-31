@@ -1,6 +1,7 @@
 # 0003. One transactional gateway for tenant data
 
-- Status: Accepted by the product owner on 2026-12-31; not implemented yet
+- Status: Accepted by the product owner on 2026-12-31; implemented, except the entry points for
+  background jobs, workspace creation and platform staff
 - Date: 2026-12-31
 
 ## Context
@@ -9,13 +10,14 @@ RLS needs the tenant set on the same connection as the query. Pooled connections
 
 ## Decision
 
-- `tenantDb.run(principal, permission, fn)` is the only way to reach tenant data. It opens an
-  interactive transaction, sets transaction-scoped context, checks membership and permission, then runs `fn`.
-- The raw Prisma clients are private to the database module, enforced by lint and an architecture test.
+- `TenantDatabase.run(caller, permission, work)` is the only way to reach tenant data. It opens an
+  interactive transaction, sets transaction-scoped context, checks membership and permission, then runs `work`.
+- The raw Prisma clients are private to the database module, enforced by lint.
 - Session-level `SET` and unsafe raw query methods are banned.
 - Identity and platform work use separate gateways and pools. The platform gateway requires MFA.
 - Tests interleave tenants on a small pool, with rollbacks, and assert that no context remains.
 - Background jobs use a separate entry point with a named system actor and one tenant per transaction.
+- An operation must record an audit event, written as the last statement, or it is rolled back.
 
 ## Alternatives
 

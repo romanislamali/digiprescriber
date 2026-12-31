@@ -4,7 +4,11 @@ import { Client } from 'pg';
 import { type Prisma, PrismaClient } from '../../src/generated/prisma/client.js';
 import { TEST_DATABASE } from '../test-database.ts';
 
-type UrlName = 'DATABASE_APP_URL' | 'DATABASE_AUTH_URL' | 'DATABASE_MIGRATION_URL';
+type UrlName =
+  | 'DATABASE_ADMIN_URL' // bypasses RLS: only to prepare or inspect data, never as the subject
+  | 'DATABASE_APP_URL'
+  | 'DATABASE_AUTH_URL'
+  | 'DATABASE_MIGRATION_URL';
 
 function testUrl(name: UrlName): string {
   const url = process.env[name] ?? '';
