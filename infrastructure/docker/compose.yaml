@@ -20,5 +20,57 @@ services:
       timeout: 3s
       retries: 15
 
+  # Creates the roles and applies pending migrations, then exits. Safe to repeat.
+  migrate:
+    build: &build
+      context: ../..
+      dockerfile: infrastructure/docker/Dockerfile
+      target: migrate
+    # Shares PostgreSQL's network, so it is reached on loopback as database-setup.ts requires.
+    network_mode: service:postgres
+    env_file: [../../.env, ../../.env.database]
+    environment:
+      DATABASE_HOST: 127.0.0.1:5432
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  api:
+    build:
+      <<: *build
+      target: api
+    init: true
+    restart: unless-stopped
+    # Restricted logins only. Never add .env.database here.
+    env_file: [../../.env]
+    environment:
+      NODE_ENV: production
+      API_HOST: 0.0.0.0
+      API_PORT: 4000
+      DATABASE_HOST: postgres:5432
+    ports:
+      - '127.0.0.1:${API_PORT:-4000}:4000'
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:4000/health/ready']
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  web:
+    build:
+      <<: *build
+      target: web
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:5173:8080'
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:8080/']
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
 volumes:
   postgres-data:

@@ -13,7 +13,7 @@ writer exist, with tests, but there is no sign-in or clinical functionality yet.
 | ------------------------- | ------------------------------------------------- |
 | `apps/api`                | NestJS REST API, Prisma schema                    |
 | `apps/web`                | React + Vite web application                      |
-| `infrastructure/docker`   | Docker Compose for local PostgreSQL               |
+| `infrastructure/docker`   | Docker Compose and images for running locally     |
 | `infrastructure/database` | Database roles and privileges                     |
 | `docs/architecture`       | Architecture baseline, security and schema design |
 | `docs/decisions`          | Architecture Decision Records                     |
@@ -22,9 +22,24 @@ writer exist, with tests, but there is no sign-in or clinical functionality yet.
 
 Requires Node.js 24, pnpm 10 (`npm install --global pnpm@10.34.11`) and Docker with Compose v2.
 
+### Everything in Docker
+
+```sh
+pnpm env:init          # first time only: creates .env and .env.database with random local passwords
+pnpm app:up            # builds and starts PostgreSQL, migrations, API and web
+pnpm app:logs          # follows the logs
+pnpm app:down          # stops everything and keeps the database
+```
+
+This runs production builds. Run `pnpm app:up` again after changing code.
+
+### Development with live reload
+
+Stop the Docker API and web first (`pnpm app:down`): both ways use the same ports.
+
 ```sh
 pnpm install
-pnpm env:init          # creates .env and .env.database with random local passwords
+pnpm env:init          # first time only
 pnpm db:generate       # generates the Prisma client
 pnpm db:up             # starts PostgreSQL and waits until it is healthy
 pnpm db:setup          # creates the database roles; safe to repeat

@@ -1,0 +1,18 @@
+{
+	admin off
+	auto_https off
+	persist_config off
+}
+
+# Serves the web app and forwards API calls, so the browser sees a single origin.
+:8080 {
+	@api path /api/* /health/*
+	handle @api {
+		reverse_proxy api:4000
+	}
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}

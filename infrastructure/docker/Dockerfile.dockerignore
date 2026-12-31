@@ -1,0 +1,15 @@
+# Everything is excluded unless listed, so secrets such as .env never enter an image.
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!tsconfig.base.json
+!apps
+!infrastructure
+**/node_modules
+**/dist
+**/coverage
+**/.env
+**/.env.*
+**/*.tsbuildinfo
+apps/api/src/generated
