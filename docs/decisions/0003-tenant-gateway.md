@@ -1,7 +1,7 @@
 # 0003. One transactional gateway for tenant data
 
 - Status: Accepted by the product owner on 2026-12-31; implemented, except the entry points for
-  background jobs, workspace creation and platform staff
+  background jobs and platform staff
 - Date: 2026-12-31
 
 ## Context
@@ -10,7 +10,8 @@ RLS needs the tenant set on the same connection as the query. Pooled connections
 
 ## Decision
 
-- `TenantDatabase.run(caller, permission, work)` is the only way to reach tenant data. It opens an
+- `WorkspaceDirectory` lists and creates workspaces, which happens before one is selected.
+- `TenantDatabase.run(caller, permission, work)` is the only way to reach tenant data inside a workspace. It opens an
   interactive transaction, sets transaction-scoped context, checks membership and permission, then runs `work`.
 - The raw Prisma clients are private to the database module, enforced by lint.
 - Session-level `SET` and unsafe raw query methods are banned.

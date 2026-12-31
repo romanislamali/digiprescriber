@@ -7,9 +7,12 @@ export const en = {
   password: 'Password',
   showPassword: 'Show',
   hidePassword: 'Hide',
+  signOut: 'Sign out',
   signIn: {
     title: 'Sign in',
     submit: 'Sign in',
+    forgot: 'Forgot your password?',
+    passwordChanged: 'Your password was changed. Sign in with the new one.',
     noAccount: 'New to DigiPrescriber?',
     register: 'Create an account',
   },
@@ -29,25 +32,56 @@ export const en = {
   complete: {
     title: 'Choose a password',
     intro: 'This is the last step in creating your account.',
-    hint: 'At least 12 characters. A few unrelated words work well.',
     submit: 'Create my account',
+  },
+  reset: {
+    title: 'Choose a new password',
+    intro: 'You will be signed out on all devices.',
+    submit: 'Change password',
+  },
+  newPassword: {
+    hint: 'At least 12 characters. A few unrelated words work well.',
     brokenTitle: 'This link does not work',
     brokenBody: 'It may have expired, been used already, or been opened a second time.',
     newLink: 'Request a new link',
   },
-  home: {
-    title: 'Welcome',
-    signedInAs: (email: string) => `Signed in as ${email}`,
-    signOut: 'Sign out',
-    nextTitle: 'Your workspace comes next',
-    nextBody:
-      'Your account is ready. Creating a chamber, patient records and prescriptions are still being built.',
+  forgot: {
+    title: 'Reset your password',
+    intro: 'Enter your email. We will send you a link to choose a new password.',
+    submit: 'Send the link',
+    back: 'Back to sign-in',
+  },
+  createWorkspace: {
+    title: 'Set up your practice',
+    intro:
+      'Your patients and prescriptions will be kept in this workspace, separate from all others.',
+    displayName: 'Your name',
+    name: 'Chamber or practice name',
+    nameHint: 'For example, the name on your signboard.',
+    submit: 'Create workspace',
+  },
+  chooseWorkspace: 'Choose a workspace',
+  dashboard: {
+    title: 'Dashboard',
+    welcome: (name: string) => `Welcome, ${name}`,
+    comingTitle: 'Still being built',
+    coming: [
+      {
+        title: 'Registration check',
+        body: 'BMDC registration review, needed to issue prescriptions.',
+      },
+      { title: 'Patients', body: 'Patient list, details and visit history.' },
+      { title: 'Prescriptions', body: 'Drafts, final prescriptions and printing.' },
+    ],
   },
   notFound: { title: 'Page not found', back: 'Go to the start page' },
   errors: {
     emailInvalid: 'Enter a valid email address.',
     passwordRequired: 'Enter your password.',
     passwordShort: 'Use at least 12 characters.',
+    nameRequired: 'Fill in this field.',
+    WORKSPACE_EXISTS:
+      'You already have a workspace. Reload the page; if it does not appear, it may be suspended.',
     SIGN_IN_FAILED: 'The email or password is not correct.',
     EMAIL_NOT_VERIFIED: 'Confirm your email address before signing in.',
     WEAK_PASSWORD: 'This password is easy to guess. Try several unrelated words.',

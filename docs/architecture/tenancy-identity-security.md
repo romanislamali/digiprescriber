@@ -1,7 +1,7 @@
 # Tenancy, identity and security architecture
 
 - **Status:** Approved on 2026-12-31. The database roles, first migration, tenant gateway, audit writer,
-  sessions, registration and sign-in are implemented. Password reset, MFA and doctor verification are not. See the
+  sessions, registration, sign-in, password reset and solo workspaces are implemented. MFA and doctor verification are not. See the
   [schema design](schema-v1/README.md).
 - **Date:** 2026-12-31
 - **Reviewer:** product owner
@@ -437,6 +437,8 @@ form posts, cross-origin clients or browsers that send neither header.
 - Registration asks for the email address only. The password is chosen after opening the emailed link, so
   nobody can prepare an account, with a password they know, for someone else's address.
 - The link token is in the URL fragment, which is not sent to servers, and the page removes it at once.
+- A password reset always sends one email, even for an unknown address, so timing does not reveal accounts.
+  It ends every session and does not sign the user in, so it cannot be used to skip a second factor.
 - Minimum 12 characters, checked against common passwords, with no composition rules.
 - Sign-in, registration and reset give the same response whether or not the account exists. Unknown
   accounts still cost one password hash, so timing reveals little.

@@ -5,6 +5,10 @@ export interface User {
   id: string;
   email: string;
 }
+export interface Session {
+  user: User;
+  activeTenantId: string | null;
+}
 
 const sessionKey = ['session'];
 
@@ -12,9 +16,9 @@ const sessionKey = ['session'];
 export function useSession() {
   return useQuery({
     queryKey: sessionKey,
-    queryFn: async (): Promise<User | null> => {
+    queryFn: async (): Promise<Session | null> => {
       try {
-        return (await api.get<{ user: User }>('/auth/session')).user;
+        return await api.get<Session>('/auth/session');
       } catch (error) {
         if (error instanceof ApiError && error.status === 401) return null;
         throw error;
@@ -24,29 +28,31 @@ export function useSession() {
   });
 }
 
-/** Drops everything loaded for the previous user. The session entry stays: open pages watch it. */
-function changeUser(queryClient: QueryClient, user: User | null): void {
+/** Drops everything loaded so far. The session entry is replaced, not removed: open pages watch it. */
+export function setSession(queryClient: QueryClient, session: Session | null): void {
   queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== sessionKey[0] });
-  queryClient.setQueryData(sessionKey, user);
+  queryClient.setQueryData(sessionKey, session);
+}
+
+/** A new session starts without a selected workspace. */
+export function useChangeUser() {
+  const queryClient = useQueryClient();
+  return (user: User | null) => setSession(queryClient, user && { user, activeTenantId: null });
 }
 
 /** For requests that end with somebody signed in. */
 export function useSignInRequest<Input extends object>(path: string) {
-  const queryClient = useQueryClient();
+  const changeUser = useChangeUser();
   return useMutation({
     mutationFn: (input: Input) => api.post<{ user: User }>(path, input),
-    onSuccess: ({ user }) => {
-      changeUser(queryClient, user);
-    },
+    onSuccess: ({ user }) => changeUser(user),
   });
 }
 
 export function useSignOut() {
-  const queryClient = useQueryClient();
+  const changeUser = useChangeUser();
   return useMutation({
     mutationFn: () => api.post<null>('/auth/sign-out'),
-    onSuccess: () => {
-      changeUser(queryClient, null);
-    },
+    onSuccess: () => changeUser(null),
   });
 }

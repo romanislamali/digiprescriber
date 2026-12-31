@@ -7,6 +7,7 @@ import { CurrentCaller, type RequestSource, Source } from '../http/request-conte
 import { ZodBody } from '../http/zod-body.js';
 import { AuthenticationService, type SignedInUser } from './authentication.service.js';
 import { PASSWORD_MAX } from './password-policy.js';
+import { PasswordResetService } from './password-reset.service.js';
 import { TOKEN_PATTERN } from './random-token.js';
 import { RegistrationService } from './registration.service.js';
 import { clearSessionCookie, readSessionCookie, setSessionCookie } from './session-cookie.js';
@@ -15,8 +16,8 @@ import type { Browser } from './session.service.js';
 const email = z.string().max(254).trim().toLowerCase().pipe(z.email());
 const password = z.string().min(1).max(PASSWORD_MAX); // strength is judged by the password policy
 
-const registerBody = z.strictObject({ email });
-const completeRegistrationBody = z.strictObject({
+const emailBody = z.strictObject({ email });
+const emailLinkBody = z.strictObject({
   token: z.string().regex(TOKEN_PATTERN),
   password,
 });
@@ -32,6 +33,7 @@ export class AuthenticationController {
   constructor(
     private readonly authentication: AuthenticationService,
     private readonly registration: RegistrationService,
+    private readonly passwordReset: PasswordResetService,
   ) {}
 
   /** The same answer whether or not the account exists. */
@@ -39,7 +41,7 @@ export class AuthenticationController {
   @Post('register')
   @HttpCode(202)
   async register(
-    @ZodBody(registerBody) body: z.infer<typeof registerBody>,
+    @ZodBody(emailBody) body: z.infer<typeof emailBody>,
     @Source() source: RequestSource,
   ): Promise<{ status: 'email_sent' }> {
     await this.registration.request(body.email, source);
@@ -50,7 +52,7 @@ export class AuthenticationController {
   @Post('complete-registration')
   @HttpCode(200)
   async completeRegistration(
-    @ZodBody(completeRegistrationBody) body: z.infer<typeof completeRegistrationBody>,
+    @ZodBody(emailLinkBody) body: z.infer<typeof emailLinkBody>,
     @Source() source: RequestSource,
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
@@ -72,6 +74,30 @@ export class AuthenticationController {
     const { token, user } = await this.authentication.signIn(body, browserOf(req), source);
     setSessionCookie(res, token);
     return { user };
+  }
+
+  /** The same answer whether or not the account exists. */
+  @Public()
+  @Post('request-password-reset')
+  @HttpCode(202)
+  async requestPasswordReset(
+    @ZodBody(emailBody) body: z.infer<typeof emailBody>,
+    @Source() source: RequestSource,
+  ): Promise<{ status: 'email_sent' }> {
+    await this.passwordReset.request(body.email, source);
+    return { status: 'email_sent' };
+  }
+
+  @Public()
+  @Post('reset-password')
+  @HttpCode(204)
+  async resetPassword(
+    @ZodBody(emailLinkBody) body: z.infer<typeof emailLinkBody>,
+    @Source() source: RequestSource,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<void> {
+    await this.passwordReset.complete(body, source);
+    clearSessionCookie(res);
   }
 
   /** Public, so an expired session can still clear its cookie. */

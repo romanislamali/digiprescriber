@@ -8,6 +8,7 @@ import { AuthenticationController } from './authentication.controller.js';
 import { AuthenticationService } from './authentication.service.js';
 import { IdentifierHasher } from './identifier-hasher.js';
 import { PasswordHasher } from './password-hasher.js';
+import { PasswordResetService } from './password-reset.service.js';
 import { RegistrationService } from './registration.service.js';
 import { SecurityEventWriter } from './security-event-writer.js';
 import { SessionService } from './session.service.js';
@@ -20,10 +21,12 @@ import { SessionService } from './session.service.js';
     AuthenticationService,
     IdentifierHasher,
     PasswordHasher,
+    PasswordResetService,
     RegistrationService,
     SecurityEventWriter,
     SessionService,
     { provide: APP_GUARD, useClass: AccessGuard }, // applies to every module's routes
   ],
+  exports: [SessionService],
 })
 export class AuthenticationModule {}

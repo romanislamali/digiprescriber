@@ -1,6 +1,6 @@
 # 0005. Server-side sessions, CSRF protection and MFA
 
-- Status: Accepted by the product owner on 2026-12-31; registration, email verification, sign-in, sign-out, sessions, CSRF checks and rate limits are implemented; password reset, re-authentication, rotation, the device list and MFA are not
+- Status: Accepted by the product owner on 2026-12-31; registration, email verification, sign-in, sign-out, sessions, CSRF checks, password reset and rate limits are implemented; re-authentication, rotation, the device list and MFA are not
 - Date: 2026-12-31
 - Replaces: access tokens and refresh-token rotation in baseline section 4.4, for browsers
 

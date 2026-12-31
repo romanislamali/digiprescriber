@@ -10,6 +10,8 @@ export interface SecurityEvent {
     | 'sign_out'
     | 'registration.requested'
     | 'registration.completed'
+    | 'password_reset.requested'
+    | 'password_reset.completed'
     | `${string}.rate_limited`;
   outcome: SecurityEventOutcome;
   userId?: string;

@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
+import { useLocation } from 'react-router';
 import { z } from 'zod';
 import { Button, ErrorAlert, TextField } from '../../components/ui';
 import { useI18n } from '../../i18n/i18n';
@@ -14,6 +15,8 @@ export function SignInPage() {
   const signIn = useSignInRequest<Input>('/auth/sign-in');
   const { register, handleSubmit, formState } = useForm<Input>({ resolver: zodResolver(schema) });
   const { errors } = formState;
+  const state = useLocation().state as { passwordChanged?: boolean } | null;
+  const passwordChanged = state?.passwordChanged === true;
 
   return (
     <AuthLayout title={t.signIn.title}>
@@ -23,6 +26,11 @@ export function SignInPage() {
         // On success the route guard moves on to the start page.
         onSubmit={(event) => void handleSubmit((input) => signIn.mutate(input))(event)}
       >
+        {passwordChanged && !signIn.isError && (
+          <p role="status" className="rounded-lg bg-teal-50 p-3 text-sm text-teal-900">
+            {t.signIn.passwordChanged}
+          </p>
+        )}
         {signIn.isError && <ErrorAlert>{errorText(signIn.error)}</ErrorAlert>}
         <TextField
           label={t.email}
@@ -42,7 +50,10 @@ export function SignInPage() {
           {t.signIn.submit}
         </Button>
       </form>
-      <p className="mt-6 text-sm text-slate-600">
+      <p className="mt-6 text-sm">
+        <AuthLink to="/forgot-password">{t.signIn.forgot}</AuthLink>
+      </p>
+      <p className="mt-3 text-sm text-slate-600">
         {t.signIn.noAccount} <AuthLink to="/register">{t.signIn.register}</AuthLink>
       </p>
     </AuthLayout>

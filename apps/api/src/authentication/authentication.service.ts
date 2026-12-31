@@ -14,6 +14,13 @@ export interface SignedInUser {
   email: string;
 }
 
+const signInFailed = () =>
+  new UnauthorizedException({
+    statusCode: 401,
+    code: 'SIGN_IN_FAILED',
+    message: 'The email or password is not correct.',
+  });
+
 @Injectable()
 export class AuthenticationService {
   constructor(
@@ -54,11 +61,7 @@ export class AuthenticationService {
         ...(user && { userId: user.id }),
       });
       // The same answer for an unknown account, a wrong password and a disabled account.
-      throw new UnauthorizedException({
-        statusCode: 401,
-        code: 'SIGN_IN_FAILED',
-        message: 'The email or password is not correct.',
-      });
+      throw signInFailed();
     }
     if (!user.emailVerifiedAt) {
       await this.events.write(this.identity.client, source, {
@@ -76,6 +79,9 @@ export class AuthenticationService {
     }
 
     const token = await this.identity.transaction(async (tx) => {
+      // The password may have been reset while it was being checked, which ended all sessions.
+      const current = await tx.passwordCredential.findUnique({ where: { userId: user.id } });
+      if (current?.passwordHash !== passwordHash) throw signInFailed();
       const session = await this.sessions.start(tx, user.id, browser, source);
       await this.events.write(tx, source, {
         type: 'sign_in',

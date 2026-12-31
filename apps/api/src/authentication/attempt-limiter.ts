@@ -26,6 +26,13 @@ const RULES = {
   registration_completion: [
     { scope: 'registration_completion.ip', by: 'network', limit: 100, windowMs: 15 * MINUTE },
   ],
+  password_reset: [
+    { scope: 'password_reset.ip', by: 'network', limit: 50, windowMs: 60 * MINUTE },
+    { scope: 'password_reset.account', by: 'account', limit: 3, windowMs: 60 * MINUTE },
+  ],
+  password_reset_completion: [
+    { scope: 'password_reset_completion.ip', by: 'network', limit: 100, windowMs: 15 * MINUTE },
+  ],
 } as const;
 
 export type LimitedAction = keyof typeof RULES;

@@ -5,6 +5,7 @@ import { AuditUnavailableException } from '../common/audit-unavailable.exception
 import type { Prisma } from '../generated/prisma/client.js';
 import { AuditWriter, type AuditEvent } from './audit-writer.js';
 import { AppPrismaClient } from './prisma-clients.js';
+import { setTenantContext, TRANSACTION_OPTIONS } from './tenant-context.js';
 
 /**
  * The tables a feature may use. Audit events are left out, so they can only be recorded through
@@ -34,9 +35,6 @@ export class AuditedRefusal extends Error {
     super('Request refused');
   }
 }
-
-// Shorter than digi_app's 10-second limit for an idle transaction.
-const TRANSACTION_OPTIONS = { maxWait: 3_000, timeout: 8_000 };
 
 /**
  * The only way to reach tenant data. See docs/decisions/0003.
@@ -145,9 +143,7 @@ export class TenantDatabase {
     work: (tx: Prisma.TransactionClient) => Promise<T>,
   ): Promise<T> {
     return this.client.$transaction(async (tx) => {
-      // `true` limits both settings to this transaction, so they cannot leak through the pool.
-      await tx.$executeRaw`SELECT set_config('app.tenant_id', ${tenantId}, true),
-                                  set_config('app.user_id', ${userId}, true)`;
+      await setTenantContext(tx, tenantId, userId);
       return work(tx);
     }, TRANSACTION_OPTIONS);
   }

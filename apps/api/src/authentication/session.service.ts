@@ -93,6 +93,14 @@ export class SessionService {
     return { sessionId, userId, activeTenantId };
   }
 
+  /** Check the membership first. This only remembers the choice for the session. */
+  async selectWorkspace(sessionId: string, tenantId: string): Promise<void> {
+    await this.identity.client.session.updateMany({
+      where: { id: sessionId, revokedAt: null },
+      data: { activeTenantId: tenantId },
+    });
+  }
+
   /** Repeating it is harmless: the first time and reason are kept. */
   async revoke(client: IdentityClient, id: string, reason: SessionEndReason): Promise<void> {
     await client.session.updateMany({

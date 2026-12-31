@@ -2,11 +2,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router';
 import { AuthLayout, AuthLink } from '../features/auth/AuthLayout';
-import { CompleteRegistrationPage } from '../features/auth/CompleteRegistrationPage';
+import { ForgotPasswordPage, RegisterPage } from '../features/auth/EmailRequestPage';
 import { RequireSignedIn, RequireSignedOut } from '../features/auth/guards';
-import { RegisterPage } from '../features/auth/RegisterPage';
+import { CompleteRegistrationPage, ResetPasswordPage } from '../features/auth/NewPasswordPage';
 import { SignInPage } from '../features/auth/SignInPage';
-import { HomePage } from '../features/home/HomePage';
+import { DashboardPage } from '../features/dashboard/DashboardPage';
+import { WorkspaceGate } from '../features/workspace/WorkspaceGate';
 import { I18nProvider, useI18n } from '../i18n/i18n';
 
 function NotFoundPage() {
@@ -28,14 +29,18 @@ export function App() {
         <BrowserRouter>
           <Routes>
             <Route element={<RequireSignedIn />}>
-              <Route index element={<HomePage />} />
+              <Route element={<WorkspaceGate />}>
+                <Route index element={<DashboardPage />} />
+              </Route>
             </Route>
             <Route element={<RequireSignedOut />}>
               <Route path="sign-in" element={<SignInPage />} />
               <Route path="register" element={<RegisterPage />} />
+              <Route path="forgot-password" element={<ForgotPasswordPage />} />
             </Route>
-            {/* Open to everyone: the link may be opened while another account is signed in. */}
+            {/* Open to everyone: these links may be opened while another account is signed in. */}
             <Route path="complete-registration" element={<CompleteRegistrationPage />} />
+            <Route path="reset-password" element={<ResetPasswordPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </BrowserRouter>

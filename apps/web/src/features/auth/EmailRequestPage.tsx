@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
+import type { ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Button, ErrorAlert, TextField } from '../../components/ui';
@@ -10,11 +11,18 @@ import { AuthLayout, AuthLink } from './AuthLayout';
 const schema = z.object({ email: z.string().trim().pipe(z.email()) });
 type Input = z.infer<typeof schema>;
 
-export function RegisterPage() {
+/** Asks for an address and says that a link was sent, whether or not the account exists. */
+function EmailRequestPage({
+  path,
+  text,
+  footer,
+}: {
+  path: string;
+  text: { title: string; intro: string; submit: string };
+  footer: ReactNode;
+}) {
   const { t, errorText } = useI18n();
-  const request = useMutation({
-    mutationFn: (input: Input) => api.post('/auth/register', input),
-  });
+  const request = useMutation({ mutationFn: (input: Input) => api.post(path, input) });
   const { register, handleSubmit, formState } = useForm<Input>({ resolver: zodResolver(schema) });
 
   if (request.isSuccess) {
@@ -34,7 +42,7 @@ export function RegisterPage() {
   }
 
   return (
-    <AuthLayout title={t.register.title} intro={t.register.intro}>
+    <AuthLayout title={text.title} intro={text.intro}>
       <form
         noValidate
         className="space-y-5"
@@ -49,12 +57,36 @@ export function RegisterPage() {
           {...register('email')}
         />
         <Button type="submit" className="w-full" disabled={request.isPending}>
-          {t.register.submit}
+          {text.submit}
         </Button>
       </form>
-      <p className="mt-6 text-sm text-slate-600">
-        {t.register.haveAccount} <AuthLink to="/sign-in">{t.register.signIn}</AuthLink>
-      </p>
+      <p className="mt-6 text-sm text-slate-600">{footer}</p>
     </AuthLayout>
+  );
+}
+
+export function RegisterPage() {
+  const { t } = useI18n();
+  return (
+    <EmailRequestPage
+      path="/auth/register"
+      text={t.register}
+      footer={
+        <>
+          {t.register.haveAccount} <AuthLink to="/sign-in">{t.register.signIn}</AuthLink>
+        </>
+      }
+    />
+  );
+}
+
+export function ForgotPasswordPage() {
+  const { t } = useI18n();
+  return (
+    <EmailRequestPage
+      path="/auth/request-password-reset"
+      text={t.forgot}
+      footer={<AuthLink to="/sign-in">{t.forgot.back}</AuthLink>}
+    />
   );
 }

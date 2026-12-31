@@ -7,14 +7,19 @@ const APP = process.env.E2E_ORIGIN ?? 'http://127.0.0.1:5173';
 const INBOX = 'http://127.0.0.1:8025/api/v1';
 const PASSWORD = 'synthetic horse battery';
 
-async function linkFor(request: APIRequestContext, email: string): Promise<string> {
+/** The newest link sent to this address for the given page. */
+async function linkFor(
+  request: APIRequestContext,
+  email: string,
+  path = 'complete-registration',
+): Promise<string> {
   let link = '';
   await expect(async () => {
     const response = await request.get(`${INBOX}/search`, { params: { query: `to:${email}` } });
     const { messages } = (await response.json()) as { messages: { ID: string }[] };
     const message = await request.get(`${INBOX}/message/${messages[0]?.ID}`);
     const { Text } = (await message.json()) as { Text: string };
-    link = /http\S+#token=[\w-]{43}/.exec(Text)?.[0] ?? '';
+    link = new RegExp(`http\\S+/${path}#token=[\\w-]{43}`).exec(Text)?.[0] ?? '';
     expect(link).not.toBe('');
   }).toPass({ timeout: 10_000 });
   return link;
@@ -122,6 +127,36 @@ test('a doctor registers, signs out and signs in; another site cannot act for th
     await page.getByLabel('পাসওয়ার্ড', { exact: true }).fill(PASSWORD);
     await page.getByRole('button', { name: 'সাইন-ইন', exact: true }).click();
     await expect(page.getByText(email)).toBeVisible();
+  });
+
+  await test.step('a workspace is created, and is selected again after signing in', async () => {
+    await page.getByLabel('আপনার নাম').fill('ডা. সিনথেটিক');
+    await page.getByLabel('চেম্বার বা প্র্যাকটিসের নাম').fill('সিনথেটিক চেম্বার');
+    await page.getByRole('button', { name: 'ওয়ার্কস্পেস তৈরি করুন' }).click();
+    await expect(page.getByRole('heading', { name: 'স্বাগতম, ডা. সিনথেটিক' })).toBeVisible();
+  });
+
+  await test.step('a forgotten password is replaced, which ends the open session', async () => {
+    const other = await context.browser()?.newContext({ locale: 'bn-BD', ignoreHTTPSErrors: true });
+    if (!other) throw new Error('No browser');
+    const elsewhere = await other.newPage();
+    await elsewhere.goto(`${APP}/forgot-password`);
+    await elsewhere.getByLabel('ইমেইল').fill(email);
+    await elsewhere.getByRole('button', { name: 'লিংক পাঠান' }).click();
+    await expect(elsewhere.getByRole('status')).toContainText(email);
+    await elsewhere.goto(await linkFor(request, email, 'reset-password'));
+    const password = 'another synthetic phrase';
+    await elsewhere.getByLabel('পাসওয়ার্ড', { exact: true }).fill(password);
+    await elsewhere.getByRole('button', { name: 'পাসওয়ার্ড বদলান' }).click();
+
+    await elsewhere.getByLabel('ইমেইল').fill(email);
+    await elsewhere.getByLabel('পাসওয়ার্ড', { exact: true }).fill(password);
+    await elsewhere.getByRole('button', { name: 'সাইন-ইন', exact: true }).click();
+    await expect(elsewhere.getByRole('heading', { name: 'স্বাগতম, ডা. সিনথেটিক' })).toBeVisible();
+    await other.close();
+
+    await page.reload();
+    await expect(page.getByRole('heading', { name: 'সাইন-ইন করুন' })).toBeVisible();
   });
 
   expect(problems).toEqual([]);
