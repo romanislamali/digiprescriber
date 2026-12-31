@@ -6,18 +6,59 @@ import { Public, SignedIn } from '../authorization/route-access.js';
 import { CurrentCaller, type RequestSource, Source } from '../http/request-context.js';
 import { ZodBody } from '../http/zod-body.js';
 import { AuthenticationService, type SignedInUser } from './authentication.service.js';
+import { PASSWORD_MAX } from './password-policy.js';
+import { TOKEN_PATTERN } from './random-token.js';
+import { RegistrationService } from './registration.service.js';
 import { clearSessionCookie, readSessionCookie, setSessionCookie } from './session-cookie.js';
-import { TooManyAttemptsException } from './sign-in-limiter.js';
+import type { Browser } from './session.service.js';
 
-const signInBody = z.strictObject({
-  email: z.string().max(254).trim().toLowerCase().pipe(z.email()),
-  // The upper limit bounds hashing work. Rules for new passwords belong to registration.
-  password: z.string().min(1).max(256),
+const email = z.string().max(254).trim().toLowerCase().pipe(z.email());
+const password = z.string().min(1).max(PASSWORD_MAX); // strength is judged by the password policy
+
+const registerBody = z.strictObject({ email });
+const completeRegistrationBody = z.strictObject({
+  token: z.string().regex(TOKEN_PATTERN),
+  password,
+});
+const signInBody = z.strictObject({ email, password });
+
+const browserOf = (req: Request): Browser => ({
+  userAgent: req.get('user-agent') ?? null,
+  previousToken: readSessionCookie(req),
 });
 
 @Controller('auth')
 export class AuthenticationController {
-  constructor(private readonly authentication: AuthenticationService) {}
+  constructor(
+    private readonly authentication: AuthenticationService,
+    private readonly registration: RegistrationService,
+  ) {}
+
+  /** The same answer whether or not the account exists. */
+  @Public()
+  @Post('register')
+  @HttpCode(202)
+  async register(
+    @ZodBody(registerBody) body: z.infer<typeof registerBody>,
+    @Source() source: RequestSource,
+  ): Promise<{ status: 'email_sent' }> {
+    await this.registration.request(body.email, source);
+    return { status: 'email_sent' };
+  }
+
+  @Public()
+  @Post('complete-registration')
+  @HttpCode(200)
+  async completeRegistration(
+    @ZodBody(completeRegistrationBody) body: z.infer<typeof completeRegistrationBody>,
+    @Source() source: RequestSource,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<{ user: SignedInUser }> {
+    const { token, user } = await this.registration.complete(body, browserOf(req), source);
+    setSessionCookie(res, token);
+    return { user };
+  }
 
   @Public()
   @Post('sign-in')
@@ -28,23 +69,9 @@ export class AuthenticationController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<{ user: SignedInUser }> {
-    try {
-      const { token, user } = await this.authentication.signIn(
-        {
-          ...body,
-          userAgent: req.get('user-agent') ?? null,
-          previousToken: readSessionCookie(req),
-        },
-        source,
-      );
-      setSessionCookie(res, token);
-      return { user };
-    } catch (error) {
-      if (error instanceof TooManyAttemptsException) {
-        res.setHeader('Retry-After', error.retryAfterSeconds);
-      }
-      throw error;
-    }
+    const { token, user } = await this.authentication.signIn(body, browserOf(req), source);
+    setSessionCookie(res, token);
+    return { user };
   }
 
   /** Public, so an expired session can still clear its cookie. */

@@ -82,3 +82,25 @@ export async function createWorkspace(app: PrismaClient, userId: string): Promis
     return workspace;
   });
 }
+
+/**
+ * Makes PostgreSQL refuse security events from one address while `work` runs. Test files share the
+ * database and run in parallel, so changing a grant here would break the others.
+ */
+export async function withoutSecurityEvents(
+  admin: Client,
+  ip: string,
+  work: () => Promise<void>,
+): Promise<void> {
+  const name = `test_refuse_${randomBytes(6).toString('hex')}`;
+  const table = 'identity.security_events';
+  const address = admin.escapeLiteral(ip);
+  await admin.query(
+    `ALTER TABLE ${table} ADD CONSTRAINT ${name} CHECK (ip <> ${address}) NOT VALID`,
+  );
+  try {
+    await work();
+  } finally {
+    await admin.query(`ALTER TABLE ${table} DROP CONSTRAINT ${name}`);
+  }
+}

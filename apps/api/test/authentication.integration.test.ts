@@ -13,7 +13,7 @@ import { AppModule } from '../src/app.module.js';
 import { PasswordHasher } from '../src/authentication/password-hasher.js';
 import { ROUTE_ACCESS } from '../src/authorization/route-access.js';
 import { configureApp } from '../src/configure-app.js';
-import { connect } from './support/database.ts';
+import { connect, withoutSecurityEvents } from './support/database.ts';
 
 const ORIGIN = 'http://127.0.0.1:5173';
 const COOKIE = '__Host-digi_session';
@@ -206,14 +206,11 @@ describe('sign-in', () => {
   });
 
   it('fails when it cannot be recorded, leaving no session', async () => {
-    await admin.query(`REVOKE INSERT (type) ON identity.security_events FROM digi_auth`);
-    try {
+    await withoutSecurityEvents(admin, ip, async () => {
       const response = await signIn().expect(503);
       expect(response.body).toMatchObject({ code: 'AUDIT_UNAVAILABLE' });
       expect(response.headers).not.toHaveProperty('set-cookie');
-    } finally {
-      await admin.query(`GRANT INSERT (type) ON identity.security_events TO digi_auth`);
-    }
+    });
     const { rowCount } = await admin.query(`SELECT FROM identity.sessions WHERE user_id = $1`, [
       userId,
     ]);
@@ -237,7 +234,6 @@ describe('sign-in limits', () => {
   });
 
   it('limits one account across many addresses', async () => {
-    await admin.query(`TRUNCATE identity.rate_limits`);
     const attempts = await Promise.all(
       Array.from({ length: 21 }, (_, i) => signIn('wrong password', email, `10.250.1.${i}`)),
     );
@@ -331,12 +327,9 @@ describe('sessions', () => {
 
   it('end on sign-out even when that cannot be recorded', async () => {
     const token = await signedIn();
-    await admin.query(`REVOKE INSERT (type) ON identity.security_events FROM digi_auth`);
-    try {
+    await withoutSecurityEvents(admin, ip, async () => {
       await post('sign-out').set('Cookie', `${COOKIE}=${token}`).expect(204);
-    } finally {
-      await admin.query(`GRANT INSERT (type) ON identity.security_events TO digi_auth`);
-    }
+    });
     await session(token).expect(401);
   });
 });

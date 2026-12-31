@@ -1,6 +1,6 @@
 # 0005. Server-side sessions, CSRF protection and MFA
 
-- Status: Accepted by the product owner on 2026-12-31; sign-in, sign-out, sessions, CSRF checks and sign-in limits are implemented; registration, email verification, password reset, re-authentication, rotation, the device list and MFA are not
+- Status: Accepted by the product owner on 2026-12-31; registration, email verification, sign-in, sign-out, sessions, CSRF checks and rate limits are implemented; password reset, re-authentication, rotation, the device list and MFA are not
 - Date: 2026-12-31
 - Replaces: access tokens and refresh-token rotation in baseline section 4.4, for browsers
 
@@ -35,7 +35,9 @@
 - The CSRF design relies on browser behaviour, so its assumptions are listed in the architecture document and
   must be tested in Chromium, Firefox and WebKit.
 - Losing an authenticator needs a rehearsed, recorded recovery process.
-- Browser tests have not been written. Until then the CSRF checks are tested only by sending the headers directly.
+- `pnpm test:e2e` checks cookies, CSRF and the Content Security Policy in real browsers. It does not run in CI yet.
+- Safari's engine refuses `Secure` cookies over plain `http`, even on loopback. Local development therefore needs
+  Chrome or Firefox; deployed environments use HTTPS.
 - Expired sessions and rate-limit rows are not cleaned up yet.
 - Every authenticated request reads the session.
 - The web application and API must share an origin. Changing that means revisiting CSRF protection.

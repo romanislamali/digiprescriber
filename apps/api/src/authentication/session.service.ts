@@ -1,8 +1,9 @@
-import { createHash, randomBytes } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import type { Principal } from '../authorization/caller.js';
 import { type IdentityClient, IdentityDatabase } from '../database/identity-database.js';
 import type { SessionEndReason } from '../generated/prisma/enums.js';
+import type { RequestSource } from '../http/request-context.js';
+import { hashToken, newToken } from './random-token.js';
 
 const MINUTE = 60_000;
 export const IDLE_LIMIT_MS = 60 * MINUTE;
@@ -11,35 +12,46 @@ const TOUCH_INTERVAL_MS = 5 * MINUTE;
 
 const USER_AGENT_MAX = 300;
 
-/** The token is 256 random bits, so a fast hash is enough; it cannot be guessed. */
-const hashToken = (token: string) => new Uint8Array(createHash('sha256').update(token).digest());
-
-export interface NewSession {
-  userId: string;
-  ip: string | null;
+export interface Browser {
   userAgent: string | null;
+  /** The session cookie it already had, if any. */
+  previousToken: string | null;
 }
 
 @Injectable()
 export class SessionService {
   constructor(private readonly identity: IdentityDatabase) {}
 
-  /** Always a new token. Returns it once; only its hash is stored. */
-  async create(tx: IdentityClient, session: NewSession): Promise<{ id: string; token: string }> {
-    const token = randomBytes(32).toString('base64url');
+  /**
+   * Always a new token, returned once; only its hash is stored. The session the browser already
+   * had is ended, never reused.
+   */
+  async start(
+    tx: IdentityClient,
+    userId: string,
+    browser: Browser,
+    source: RequestSource,
+  ): Promise<{ id: string; token: string }> {
     const now = new Date();
+    if (browser.previousToken) {
+      await tx.session.updateMany({
+        where: { tokenHash: hashToken(browser.previousToken), revokedAt: null },
+        data: { revokedAt: now, revokedReason: 'SIGNED_OUT' },
+      });
+    }
+    const token = newToken();
     const { id } = await tx.session.create({
       select: { id: true },
       data: {
-        userId: session.userId,
+        userId,
         tokenHash: hashToken(token),
         kind: 'FULL',
         startedAt: now,
         authenticatedAt: now,
         lastUsedAt: now,
         expiresAt: new Date(now.getTime() + ABSOLUTE_LIMIT_MS),
-        ip: session.ip,
-        userAgent: session.userAgent?.slice(0, USER_AGENT_MAX) ?? null,
+        ip: source.ip,
+        userAgent: browser.userAgent?.slice(0, USER_AGENT_MAX) ?? null,
       },
     });
     return { id, token };

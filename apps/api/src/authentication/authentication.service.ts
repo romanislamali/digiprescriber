@@ -3,19 +3,11 @@ import type { Principal } from '../authorization/caller.js';
 import { AuditUnavailableException } from '../common/audit-unavailable.exception.js';
 import { IdentityDatabase } from '../database/identity-database.js';
 import type { RequestSource } from '../http/request-context.js';
+import { AttemptLimiter } from './attempt-limiter.js';
 import { IdentifierHasher } from './identifier-hasher.js';
 import { PasswordHasher } from './password-hasher.js';
 import { SecurityEventWriter } from './security-event-writer.js';
-import { SessionService } from './session.service.js';
-import { SignInLimiter, TooManyAttemptsException } from './sign-in-limiter.js';
-
-export interface SignInAttempt {
-  email: string;
-  password: string;
-  userAgent: string | null;
-  /** The session cookie the browser already had, if any. It is ended, never reused. */
-  previousToken: string | null;
-}
+import { type Browser, SessionService } from './session.service.js';
 
 export interface SignedInUser {
   id: string;
@@ -28,27 +20,18 @@ export class AuthenticationService {
     private readonly identity: IdentityDatabase,
     private readonly sessions: SessionService,
     private readonly passwords: PasswordHasher,
-    private readonly limiter: SignInLimiter,
+    private readonly limiter: AttemptLimiter,
     private readonly events: SecurityEventWriter,
     private readonly hasher: IdentifierHasher,
   ) {}
 
   async signIn(
-    attempt: SignInAttempt,
+    { email, password }: { email: string; password: string },
+    browser: Browser,
     source: RequestSource,
   ): Promise<{ token: string; user: SignedInUser }> {
-    const { email } = attempt;
     const subjectHash = this.hasher.hash('email', email);
-    const counters = await this.limiter.reserve(email, source.ip).catch(async (error: unknown) => {
-      if (error instanceof TooManyAttemptsException && error.firstRefusal) {
-        await this.events.write(this.identity.client, source, {
-          type: 'sign_in.rate_limited',
-          outcome: 'DENIED',
-          subjectHash,
-        });
-      }
-      throw error;
-    });
+    const counters = await this.limiter.reserve('sign_in', email, source);
 
     const user = await this.identity.client.user.findUnique({
       where: { email },
@@ -61,7 +44,7 @@ export class AuthenticationService {
       },
     });
     const passwordHash = user?.passwordCredential?.passwordHash ?? null;
-    const correct = await this.passwords.verify(attempt.password, passwordHash);
+    const correct = await this.passwords.verify(password, passwordHash);
 
     if (!user || !correct || user.status !== 'ACTIVE') {
       await this.events.write(this.identity.client, source, {
@@ -92,16 +75,8 @@ export class AuthenticationService {
       });
     }
 
-    const previous = attempt.previousToken
-      ? await this.sessions.resolve(attempt.previousToken)
-      : null;
     const token = await this.identity.transaction(async (tx) => {
-      if (previous) await this.sessions.revoke(tx, previous.sessionId, 'SIGNED_OUT');
-      const session = await this.sessions.create(tx, {
-        userId: user.id,
-        ip: source.ip,
-        userAgent: attempt.userAgent,
-      });
+      const session = await this.sessions.start(tx, user.id, browser, source);
       await this.events.write(tx, source, {
         type: 'sign_in',
         outcome: 'SUCCEEDED',

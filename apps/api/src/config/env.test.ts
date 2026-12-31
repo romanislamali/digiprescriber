@@ -5,6 +5,8 @@ const valid = {
   NODE_ENV: 'test',
   WEB_ORIGIN: 'http://127.0.0.1:5173',
   IDENTIFIER_HASH_KEY: 'k'.repeat(48),
+  SMTP_URL: 'smtp://127.0.0.1:1025',
+  EMAIL_FROM: 'DigiPrescriber <no-reply@example.test>',
   DATABASE_APP_URL: 'postgresql://app:pass@127.0.0.1:5442/db',
   DATABASE_AUTH_URL: 'postgresql://auth:pass@127.0.0.1:5442/db',
 };
@@ -25,6 +27,7 @@ describe('validateEnv', () => {
     ['WEB_ORIGIN', { WEB_ORIGIN: 'http://app.example.test' }],
     ['WEB_ORIGIN', { WEB_ORIGIN: 'https://app.example.test/' }],
     ['IDENTIFIER_HASH_KEY', { IDENTIFIER_HASH_KEY: 'change-me-identifiers' }],
+    ['SMTP_URL', { SMTP_URL: 'smtp://mail.example.test:25' }],
     ['DATABASE_APP_URL', { DATABASE_APP_URL: undefined }],
     ['DATABASE_AUTH_URL', { DATABASE_AUTH_URL: undefined }],
     ['DATABASE_APP_URL', { DATABASE_APP_URL: 'mysql://user:pass@localhost/db' }],

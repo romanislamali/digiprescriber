@@ -5,7 +5,12 @@ import type { SecurityEventOutcome } from '../generated/prisma/enums.js';
 import type { RequestSource } from '../http/request-context.js';
 
 export interface SecurityEvent {
-  type: 'sign_in' | 'sign_in.rate_limited' | 'sign_out';
+  type:
+    | 'sign_in'
+    | 'sign_out'
+    | 'registration.requested'
+    | 'registration.completed'
+    | `${string}.rate_limited`;
   outcome: SecurityEventOutcome;
   userId?: string;
   sessionId?: string;

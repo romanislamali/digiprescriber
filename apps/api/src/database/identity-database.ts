@@ -5,7 +5,7 @@ import { AuthPrismaClient } from './prisma-clients.js';
 /** Identity tables only. Without raw SQL, and without the tenant models this login cannot reach. */
 export type IdentityClient = Pick<
   Prisma.TransactionClient,
-  'user' | 'passwordCredential' | 'session' | 'rateLimit' | 'securityEvent'
+  'user' | 'passwordCredential' | 'session' | 'userToken' | 'rateLimit' | 'securityEvent'
 >;
 
 /** Users, credentials and sessions. Lint allows only src/authentication to import this. */

@@ -1,0 +1,62 @@
+export const en = {
+  tagline: 'Digital prescriptions and practice management for doctors in Bangladesh',
+  switchLanguage: 'বাংলা',
+  loading: 'Loading…',
+  tryAgain: 'Try again',
+  email: 'Email',
+  password: 'Password',
+  showPassword: 'Show',
+  hidePassword: 'Hide',
+  signIn: {
+    title: 'Sign in',
+    submit: 'Sign in',
+    noAccount: 'New to DigiPrescriber?',
+    register: 'Create an account',
+  },
+  register: {
+    title: 'Create an account',
+    intro: 'Enter your email. We will send you a link to choose a password.',
+    submit: 'Send the link',
+    haveAccount: 'Already have an account?',
+    signIn: 'Sign in',
+  },
+  emailSent: {
+    title: 'Check your email',
+    body: (email: string) => `We sent a message to ${email}. The link in it works for 60 minutes.`,
+    hint: 'Nothing there? Check the spam folder and that the address is correct.',
+    again: 'Use another address or send again',
+  },
+  complete: {
+    title: 'Choose a password',
+    intro: 'This is the last step in creating your account.',
+    hint: 'At least 12 characters. A few unrelated words work well.',
+    submit: 'Create my account',
+    brokenTitle: 'This link does not work',
+    brokenBody: 'It may have expired, been used already, or been opened a second time.',
+    newLink: 'Request a new link',
+  },
+  home: {
+    title: 'Welcome',
+    signedInAs: (email: string) => `Signed in as ${email}`,
+    signOut: 'Sign out',
+    nextTitle: 'Your workspace comes next',
+    nextBody:
+      'Your account is ready. Creating a chamber, patient records and prescriptions are still being built.',
+  },
+  notFound: { title: 'Page not found', back: 'Go to the start page' },
+  errors: {
+    emailInvalid: 'Enter a valid email address.',
+    passwordRequired: 'Enter your password.',
+    passwordShort: 'Use at least 12 characters.',
+    SIGN_IN_FAILED: 'The email or password is not correct.',
+    EMAIL_NOT_VERIFIED: 'Confirm your email address before signing in.',
+    WEAK_PASSWORD: 'This password is easy to guess. Try several unrelated words.',
+    INVALID_INPUT: 'Some details are not valid. Check them and try again.',
+    EMAIL_UNAVAILABLE: 'The email could not be sent. Try again shortly.',
+    NETWORK: 'Cannot reach DigiPrescriber. Check your internet connection.',
+    unknown: 'Something went wrong. Try again shortly.',
+    tooManyAttempts: (minutes: string) => `Too many attempts. Try again in ${minutes} min.`,
+  },
+};
+
+export type Messages = typeof en;

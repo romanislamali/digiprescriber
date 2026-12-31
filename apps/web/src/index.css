@@ -1,1 +1,8 @@
 @import 'tailwindcss';
+
+@theme {
+  /* Fonts already on the device. Nothing is loaded from another server. */
+  --font-sans:
+    system-ui, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Bengali', 'Nirmala UI',
+    'Bangla Sangam MN', sans-serif;
+}

@@ -1,4 +1,5 @@
 import type { Request, Response } from 'express';
+import { TOKEN_PATTERN } from './random-token.js';
 
 /** Browsers accept a __Host- cookie only if it is Secure, has Path=/ and has no Domain. */
 export const SESSION_COOKIE = '__Host-digi_session';
@@ -22,5 +23,5 @@ export function readSessionCookie(req: Request): string | null {
     .filter((pair) => pair.startsWith(`${SESSION_COOKIE}=`))
     .map((pair) => pair.slice(SESSION_COOKIE.length + 1));
   const [value] = values;
-  return values.length === 1 && value && /^[\w-]{43}$/.test(value) ? value : null;
+  return values.length === 1 && value && TOKEN_PATTERN.test(value) ? value : null;
 }

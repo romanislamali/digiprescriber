@@ -6,6 +6,8 @@ import {
   Logger,
 } from '@nestjs/common';
 import { BaseExceptionFilter } from '@nestjs/core';
+import type { Response } from 'express';
+import { TooManyAttemptsException } from './too-many-attempts.exception.js';
 
 /**
  * Unexpected errors become a plain 500. Database error messages can quote the values being saved,
@@ -16,6 +18,10 @@ export class SafeExceptionFilter extends BaseExceptionFilter {
   private readonly logger = new Logger(SafeExceptionFilter.name);
 
   override catch(exception: unknown, host: ArgumentsHost): void {
+    if (exception instanceof TooManyAttemptsException) {
+      const response = host.switchToHttp().getResponse<Response>();
+      response.setHeader('Retry-After', exception.retryAfterSeconds);
+    }
     if (exception instanceof HttpException) {
       super.catch(exception, host);
       return;

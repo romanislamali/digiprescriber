@@ -4,9 +4,8 @@ Bangladesh-first digital prescription and doctor practice management SaaS.
 [DigiPrescriber_Product_Architecture_and_Roadmap.md](docs/architecture/DigiPrescriber_Product_Architecture_and_Roadmap.md)
 is the product and architecture baseline. Decisions are recorded in [docs/decisions](docs/decisions).
 
-**Status:** engineering foundation. The identity, tenancy and audit tables, tenant gateway, audit
-writer, sessions and sign-in API exist, with tests, but there is no registration, sign-in page or clinical
-functionality yet. Do not enter real patient data.
+**Status:** engineering foundation. The identity, tenancy and audit tables, tenant gateway and audit
+writer exist, and people can register and sign in. There is no workspace or clinical functionality yet. Do not enter real patient data.
 
 ## Layout
 
@@ -27,7 +26,7 @@ Requires Node.js 24, pnpm 10 (`npm install --global pnpm@10.34.11`) and Docker w
 
 ```sh
 pnpm env:init          # first time only: creates .env and .env.database with random local passwords
-pnpm app:up            # builds and starts PostgreSQL, migrations, API and web
+pnpm app:up            # builds and starts PostgreSQL, migrations, test inbox, API and web
 pnpm app:logs          # follows the logs
 pnpm app:down          # stops everything and keeps the database
 ```
@@ -42,7 +41,7 @@ Stop the Docker API and web first (`pnpm app:down`): both ways use the same port
 pnpm install
 pnpm env:init          # first time only
 pnpm db:generate       # generates the Prisma client
-pnpm db:up             # starts PostgreSQL and waits until it is healthy
+pnpm db:up             # starts PostgreSQL and the test inbox
 pnpm db:setup          # creates the database roles; safe to repeat
 pnpm db:migrate        # applies migrations
 pnpm dev               # API and web together
@@ -53,10 +52,14 @@ pnpm dev               # API and web together
 | Web        | http://127.0.0.1:5173              |
 | API live   | http://127.0.0.1:4000/health/live  |
 | API ready  | http://127.0.0.1:4000/health/ready |
+| Test inbox | http://127.0.0.1:8025              |
 | PostgreSQL | 127.0.0.1:5442                     |
 
 Open the web app at exactly the `WEB_ORIGIN` address in `.env`. The API refuses changes sent from any other
-address, including `localhost` in place of `127.0.0.1`.
+address, including `localhost` in place of `127.0.0.1`. Use Chrome or Firefox: Safari refuses the session cookie
+without HTTPS.
+
+Emails are not delivered. The test inbox catches them all; open it to find the registration link.
 
 Everything listens on loopback only. `/health/live` means the process is up; `/health/ready`
 returns 503 when the database does not answer.
@@ -69,7 +72,7 @@ returns 503 when the database does not answer.
 | `.env.database` | Docker, setup, migrations, tests | Administrator and migration logins; never given to the API |
 
 `pnpm db:setup` applies changed role passwords. The administrator password is fixed when the volume is
-first created. `pnpm db:down` stops PostgreSQL and keeps its data.
+first created. `pnpm db:down` stops PostgreSQL and the test inbox and keeps its data.
 
 Migrations are written by hand, together with `schema.prisma`; follow the rules in the
 [schema design](docs/architecture/schema-v1/README.md#migration-strategy). Never use `prisma db push`,
@@ -80,7 +83,7 @@ On a slow connection, if `pnpm install` times out, use
 
 ## Checks
 
-CI runs the same commands.
+CI runs the same commands, except the browser tests.
 
 ```sh
 pnpm format:check
@@ -89,6 +92,7 @@ pnpm typecheck
 pnpm test                # no database needed
 pnpm test:integration    # needs `pnpm db:up`; rebuilds the digiprescriber_test database
 pnpm build
+pnpm test:e2e            # needs `pnpm app:up` and Chrome; first run `playwright install firefox` in apps/web
 ```
 
 ## Rules

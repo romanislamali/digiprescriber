@@ -1,7 +1,7 @@
 # Tenancy, identity and security architecture
 
 - **Status:** Approved on 2026-12-31. The database roles, first migration, tenant gateway, audit writer,
-  sessions and sign-in are implemented. Registration, password reset, MFA and doctor verification are not. See the
+  sessions, registration and sign-in are implemented. Password reset, MFA and doctor verification are not. See the
   [schema design](schema-v1/README.md).
 - **Date:** 2026-12-31
 - **Reviewer:** product owner
@@ -434,6 +434,9 @@ form posts, cross-origin clients or browsers that send neither header.
   with each hash, so they can be raised later. Concurrent hashing is capped to protect memory.
 - Doctors sign in with a verified email address. An unverified account cannot create a workspace. Phone
   sign-in can be added later as another identifier on the same user, without changing sessions or tenants.
+- Registration asks for the email address only. The password is chosen after opening the emailed link, so
+  nobody can prepare an account, with a password they know, for someone else's address.
+- The link token is in the URL fragment, which is not sent to servers, and the page removes it at once.
 - Minimum 12 characters, checked against common passwords, with no composition rules.
 - Sign-in, registration and reset give the same response whether or not the account exists. Unknown
   accounts still cost one password hash, so timing reveals little.
