@@ -27,13 +27,17 @@ export async function startApi() {
   await app.init();
   const server = app.getHttpServer();
 
-  const post = (path: string, body: object, { cookie = '', ip = randomIp() } = {}) =>
-    request(server)
-      .post(`/api/v1/${path}`)
-      .set('Origin', 'http://127.0.0.1:5173')
-      .set('X-Forwarded-For', ip)
-      .set('Cookie', cookie)
-      .send(body);
+  const send =
+    (method: 'post' | 'put') =>
+    (path: string, body: object, { cookie = '', ip = randomIp() } = {}) =>
+      request(server)
+        [method](`/api/v1/${path}`)
+        .set('Origin', 'http://127.0.0.1:5173')
+        .set('X-Forwarded-For', ip)
+        .set('Cookie', cookie)
+        .send(body);
+  const post = send('post');
+  const put = send('put');
   const get = (path: string, cookie = '') =>
     request(server).get(`/api/v1/${path}`).set('Cookie', cookie);
 
@@ -49,7 +53,7 @@ export async function startApi() {
     return { email, cookie: cookieFrom(response) };
   }
 
-  return { app, inbox, mail, post, get, lastLinkToken, signUp };
+  return { app, inbox, mail, post, put, get, lastLinkToken, signUp };
 }
 export type Api = Awaited<ReturnType<typeof startApi>>;
 

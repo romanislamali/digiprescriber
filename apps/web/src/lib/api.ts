@@ -4,6 +4,8 @@ export class ApiError extends Error {
     readonly status: number,
     readonly code: string,
     readonly retryAfterSeconds: number | null = null,
+    /** The rest of the answer, for refusals that carry data. */
+    readonly details: unknown = null,
   ) {
     super(code);
     this.name = 'ApiError';
@@ -25,16 +27,20 @@ async function send(path: string, init?: RequestInit): Promise<unknown> {
     response.status,
     typeof details.code === 'string' ? details.code : 'UNKNOWN',
     typeof details.retryAfterSeconds === 'number' ? details.retryAfterSeconds : null,
+    body,
   );
 }
 
+/** The API accepts JSON only, even when there is nothing to send. */
+const sendJson = (method: 'POST' | 'PUT', path: string, body: object) =>
+  send(path, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+
 export const api = {
   get: <T>(path: string) => send(path) as Promise<T>,
-  /** The API accepts JSON only, even when there is nothing to send. */
-  post: <T>(path: string, body: object = {}) =>
-    send(path, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    }) as Promise<T>,
+  post: <T>(path: string, body: object = {}) => sendJson('POST', path, body) as Promise<T>,
+  put: <T>(path: string, body: object) => sendJson('PUT', path, body) as Promise<T>,
 };

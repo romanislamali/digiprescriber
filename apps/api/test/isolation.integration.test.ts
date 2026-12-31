@@ -53,6 +53,7 @@ describe('tenant isolation', () => {
     await db.end();
     expect(rows.map((row) => row.relname)).toEqual([
       'audit_events',
+      'patients',
       'tenant_memberships',
       'tenants',
     ]);
@@ -155,6 +156,53 @@ describe('tenant isolation', () => {
     );
     await small.$disconnect();
     expect({ wrongRows, rowsWithoutContext }).toEqual({ wrongRows: 0, rowsWithoutContext: 0 });
+  });
+});
+
+describe('patients', () => {
+  const patient = (workspace: Workspace, createdBy = workspace) => ({
+    tenantId: workspace.tenantId,
+    fullName: 'Synthetic patient',
+    createdByMembershipId: createdBy.membershipId,
+  });
+  const inB = <T>(work: (tx: Prisma.TransactionClient) => Promise<T>) => inContext(app, b, work);
+
+  it('are visible and changeable only in their own tenant', async () => {
+    const { id } = await inB((tx) => tx.patient.create({ data: patient(b) }));
+
+    expect(await app.patient.count()).toBe(0); // no context
+    await inA(async (tx) => {
+      expect(await tx.patient.findUnique({ where: { id } })).toBeNull();
+      expect(await tx.patient.count({ where: { tenantId: b.tenantId } })).toBe(0);
+      const { count } = await tx.patient.updateMany({ where: { id }, data: { fullName: 'x' } });
+      expect(count).toBe(0);
+    });
+    const unchanged = await inB((tx) => tx.patient.findUniqueOrThrow({ where: { id } }));
+    expect(unchanged.fullName).toBe('Synthetic patient');
+  });
+
+  it('cannot be created without a context, for another tenant, or by another tenant’s member', async () => {
+    await expect(app.patient.create({ data: patient(a) })).rejects.toThrow(RLS);
+    await expect(inA((tx) => tx.patient.create({ data: patient(b) }))).rejects.toThrow(RLS);
+    await expect(inA((tx) => tx.patient.create({ data: patient(a, b) }))).rejects.toThrow(
+      /patients_created_by_fkey|[Ff]oreign key/,
+    );
+  });
+
+  it('cannot change tenant or author, and cannot be deleted', async () => {
+    await inA((tx) => tx.patient.create({ data: patient(a) }));
+    for (const data of [
+      { tenantId: b.tenantId },
+      { createdByMembershipId: b.membershipId },
+      { createdAt: new Date(0) },
+    ]) {
+      await expect(inA((tx) => tx.patient.updateMany({ data }))).rejects.toThrow(DENIED);
+    }
+    await expect(inA((tx) => tx.patient.deleteMany())).rejects.toThrow(DENIED);
+  });
+
+  it('cannot be reached by digi_auth', async () => {
+    await expect(auth.patient.findMany()).rejects.toThrow(DENIED);
   });
 });
 

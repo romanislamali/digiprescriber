@@ -4,6 +4,7 @@ import { ConfigModule } from '@nestjs/config';
 import { AuthenticationModule } from './authentication/authentication.module.js';
 import { validateEnv } from './config/env.js';
 import { HealthModule } from './health/health.module.js';
+import { PatientsModule } from './patients/patients.module.js';
 import { WorkspacesModule } from './workspaces/workspaces.module.js';
 
 @Module({
@@ -16,6 +17,7 @@ import { WorkspacesModule } from './workspaces/workspaces.module.js';
     }),
     AuthenticationModule,
     HealthModule,
+    PatientsModule,
     WorkspacesModule,
   ],
 })

@@ -1,7 +1,7 @@
 # Tenancy, identity and security architecture
 
 - **Status:** Approved on 2026-12-31. The database roles, first migration, tenant gateway, audit writer,
-  sessions, registration, sign-in, password reset and solo workspaces are implemented. MFA and doctor verification are not. See the
+  sessions, registration, sign-in, password reset, solo workspaces and the patient directory are implemented. MFA and doctor verification are not. See the
   [schema design](schema-v1/README.md).
 - **Date:** 2026-12-31
 - **Reviewer:** product owner

@@ -11,14 +11,17 @@ import { setTenantContext, TRANSACTION_OPTIONS } from './tenant-context.js';
  * The tables a feature may use. Audit events are left out, so they can only be recorded through
  * the context, and so is raw SQL, which could change the tenant. Add tables as features need them.
  */
-export type TenantTransaction = Pick<Prisma.TransactionClient, 'tenant' | 'tenantMembership'>;
+export type TenantTransaction = Pick<
+  Prisma.TransactionClient,
+  'tenant' | 'tenantMembership' | 'patient'
+>;
 
 export interface TenantContext {
   tenantId: string;
   userId: string;
   membershipId: string;
   /** Every operation must record at least one event, or it is rolled back. */
-  audit(event: AuditEvent): void;
+  audit: (event: AuditEvent) => void;
 }
 
 /**

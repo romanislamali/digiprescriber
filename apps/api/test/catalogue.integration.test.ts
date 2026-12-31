@@ -8,6 +8,7 @@ import { connect } from './support/database.ts';
  */
 const POLICIES = [
   'audit_events | tenant_insert | INSERT | digi_app',
+  'patients | tenant_isolation | ALL | digi_app, digi_owner',
   'tenant_memberships | own_memberships | SELECT | digi_app',
   'tenant_memberships | tenant_isolation | ALL | digi_app, digi_owner',
   'tenants | migration_directory | SELECT | digi_owner',
@@ -16,6 +17,7 @@ const POLICIES = [
 ];
 
 const TABLE_GRANTS = [
+  'app.patients | digi_app | INSERT, SELECT',
   'app.tenant_memberships | digi_app | INSERT, SELECT',
   'app.tenants | digi_app | INSERT, SELECT',
   'identity.password_credentials | digi_auth | INSERT, SELECT',
@@ -27,6 +29,7 @@ const TABLE_GRANTS = [
 
 const COLUMN_GRANTS = [
   'app.audit_events | digi_app | INSERT | action, actor_membership_id, actor_name, actor_type, actor_user_id, changed_fields, id, ip, outcome, request_id, resource_id, resource_type, result_count, session_id, tenant_id',
+  'app.patients | digi_app | UPDATE | archived_at, date_of_birth, date_of_birth_is_estimated, full_name, phone, sex, updated_at, version',
   'app.tenant_memberships | digi_app | UPDATE | display_name, roles, status, updated_at',
   'app.tenants | digi_app | UPDATE | name, timezone, updated_at',
   'identity.password_credentials | digi_auth | UPDATE | changed_at, password_hash',

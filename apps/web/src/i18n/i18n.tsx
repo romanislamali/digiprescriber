@@ -21,6 +21,9 @@ interface I18n {
   t: Messages;
   toggleLanguage: () => void;
   errorText: (error: unknown) => string;
+  number: (value: number) => string;
+  /** Shows a "YYYY-MM-DD" calendar date. */
+  date: (value: string) => string;
 }
 const I18nContext = createContext<I18n | null>(null);
 
@@ -33,8 +36,15 @@ export function I18nProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<I18n>(() => {
     const t = dictionaries[language];
+    const locale = `${language}-BD`;
+    const number = (value: number) => value.toLocaleString(locale);
     return {
       t,
+      number,
+      date: (value) =>
+        new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' }).format(
+          new Date(value),
+        ),
       toggleLanguage: () => {
         const next = language === 'bn' ? 'en' : 'bn';
         setLanguage(next);
@@ -48,7 +58,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
         if (!(error instanceof ApiError)) return t.errors.unknown;
         if (error.code === 'TOO_MANY_ATTEMPTS') {
           const minutes = Math.ceil((error.retryAfterSeconds ?? 60) / 60);
-          return t.errors.tooManyAttempts(minutes.toLocaleString(`${language}-BD`));
+          return t.errors.tooManyAttempts(number(minutes));
         }
         const text: unknown = Object.entries(t.errors).find(([code]) => code === error.code)?.[1];
         return typeof text === 'string' ? text : t.errors.unknown;

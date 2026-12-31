@@ -1,20 +1,21 @@
 # Schema design, version 1
 
-- **Status:** Approved on 2026-12-31. Roles and migration 1 are implemented. Migrations 2 and 3 are
-  approved designs that are not implemented yet.
+- **Status:** Approved on 2026-12-31. Roles, migration 1 and the patient migration are
+  implemented. Migration 2 is an approved design that is not implemented yet; the patient directory was moved ahead of
+  it on request. Finalizing prescriptions still waits for migration 2.
 - **Date:** 2026-12-31
 - **Background:** [tenancy, identity and security architecture](../tenancy-identity-security.md)
 
 ## Files
 
-| File                                                                                                                               | Contents                                                                                |
-| ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| [01-roles.sql](../../../infrastructure/database/01-roles.sql), [02-database.sql](../../../infrastructure/database/02-database.sql) | **Implemented.** Database roles and per-database privileges, run by an administrator    |
-| [Migration 1](../../../apps/api/prisma/migrations/20261231130000_foundation/migration.sql)                                         | **Implemented.** Identity, sessions, tenants, memberships, audit, isolation assertions  |
-| [02-doctors-verification-mfa.sql](02-doctors-verification-mfa.sql)                                                                 | Design. MFA, platform staff, doctor profiles, BMDC verification                         |
-| [03-patients.sql](03-patients.sql)                                                                                                 | Design. Patient directory                                                               |
-| [90-data-migration-template.sql](90-data-migration-template.sql)                                                                   | Safe pattern for changing existing rows                                                 |
-| [schema.prisma](schema.prisma)                                                                                                     | Prisma models for all three migrations; the application uses only the first part so far |
+| File                                                                                                                               | Contents                                                                                 |
+| ---------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| [01-roles.sql](../../../infrastructure/database/01-roles.sql), [02-database.sql](../../../infrastructure/database/02-database.sql) | **Implemented.** Database roles and per-database privileges, run by an administrator     |
+| [Migration 1](../../../apps/api/prisma/migrations/20261231130000_foundation/migration.sql)                                         | **Implemented.** Identity, sessions, tenants, memberships, audit, isolation assertions   |
+| [02-doctors-verification-mfa.sql](02-doctors-verification-mfa.sql)                                                                 | Design. MFA, platform staff, doctor profiles, BMDC verification                          |
+| [Migration 3](../../../apps/api/prisma/migrations/20261231200000_patients/migration.sql)                                           | **Implemented.** Patient directory                                                       |
+| [90-data-migration-template.sql](90-data-migration-template.sql)                                                                   | Safe pattern for changing existing rows                                                  |
+| [schema.prisma](schema.prisma)                                                                                                     | Prisma models for all three migrations; the application does not use the second part yet |
 
 The SQL is authoritative. It holds the checks, grants, policies and functions that Prisma cannot express.
 

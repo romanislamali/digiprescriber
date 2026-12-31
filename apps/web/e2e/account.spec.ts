@@ -136,6 +136,32 @@ test('a doctor registers, signs out and signs in; another site cannot act for th
     await expect(page.getByRole('heading', { name: 'স্বাগতম, ডা. সিনথেটিক' })).toBeVisible();
   });
 
+  await test.step('a patient is added, found, and edited', async () => {
+    await page.getByRole('navigation').getByRole('link', { name: 'রোগী' }).click();
+    await page.getByRole('link', { name: 'নতুন রোগী' }).click();
+    await page.getByLabel('পুরো নাম').fill('করিম সিনথেটিক');
+    await page.getByLabel('পুরুষ').check();
+    await page.getByLabel('বছর').fill('৪০');
+    await page.getByLabel('ফোন').fill('০১৭১২-৩৪৫৬৭৮');
+    await page.getByRole('button', { name: 'রোগী সংরক্ষণ করুন' }).click();
+    await expect(page.getByRole('heading', { name: 'করিম সিনথেটিক' })).toBeVisible();
+    await expect(page.getByText('আনুমানিক ৪০ বছর')).toBeVisible();
+
+    await page.getByRole('link', { name: 'তথ্য সম্পাদনা' }).click();
+    await page.getByLabel('পুরো নাম').fill('করিম হাসান সিনথেটিক');
+    await page.getByRole('button', { name: 'পরিবর্তন সংরক্ষণ করুন' }).click();
+    await expect(page.getByRole('heading', { name: 'করিম হাসান সিনথেটিক' })).toBeVisible();
+
+    await page.getByRole('link', { name: 'সব রোগী' }).click();
+    const search = page.getByLabel('নাম বা ফোন নম্বর দিয়ে খুঁজুন');
+    await search.fill('কেউ নেই');
+    await expect(page.getByText('এই খোঁজে কোনো রোগী পাওয়া যায়নি।')).toBeVisible();
+    await search.fill('345678');
+    await expect(page.getByRole('link', { name: 'করিম হাসান সিনথেটিক' })).toBeVisible();
+    expect(page.url()).toBe(`${APP}/patients`);
+    await page.getByRole('navigation').getByRole('link', { name: 'ড্যাশবোর্ড' }).click();
+  });
+
   await test.step('a forgotten password is replaced, which ends the open session', async () => {
     const other = await context.browser()?.newContext({ locale: 'bn-BD', ignoreHTTPSErrors: true });
     if (!other) throw new Error('No browser');

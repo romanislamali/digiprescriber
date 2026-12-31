@@ -5,8 +5,8 @@ Bangladesh-first digital prescription and doctor practice management SaaS.
 is the product and architecture baseline. Decisions are recorded in [docs/decisions](docs/decisions).
 
 **Status:** engineering foundation. The identity, tenancy and audit tables, tenant gateway and audit
-writer exist, and people can register, sign in, reset a password and create a workspace. There is no
-clinical functionality yet. Do not enter real patient data.
+writer exist, and people can register, sign in, reset a password, create a workspace and keep a patient list. There are no
+prescriptions yet. Do not enter real patient data.
 
 ## Layout
 

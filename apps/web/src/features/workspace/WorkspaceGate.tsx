@@ -24,7 +24,7 @@ export function WorkspaceGate() {
   }
   const active = workspaces.data.find(({ id }) => id === session?.activeTenantId);
   return (
-    <AppLayout>
+    <AppLayout showNavigation={active !== undefined}>
       {active ? (
         <Outlet context={active} />
       ) : workspaces.data.length === 0 ? (

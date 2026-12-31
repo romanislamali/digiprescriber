@@ -1,10 +1,14 @@
 import { type ComponentProps, type ReactNode, useId, useState } from 'react';
+import { Link } from 'react-router';
 import { useI18n } from '../i18n/i18n';
 
 const buttonStyles = {
   primary: 'bg-teal-700 text-white hover:bg-teal-800 disabled:bg-teal-700/60',
   secondary: 'border border-slate-300 bg-white text-slate-800 hover:bg-slate-50',
 };
+
+const buttonBase =
+  'min-h-11 rounded-lg px-4 py-2 font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 disabled:cursor-progress';
 
 export function Button({
   variant = 'primary',
@@ -14,10 +18,17 @@ export function Button({
   return (
     <button
       type="button"
-      className={`min-h-11 rounded-lg px-4 py-2 font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 disabled:cursor-progress ${buttonStyles[variant]} ${className}`}
+      className={`${buttonBase} ${buttonStyles[variant]} ${className}`}
       {...props}
     />
   );
+}
+
+export function ButtonLink({
+  variant = 'primary',
+  ...props
+}: ComponentProps<typeof Link> & { variant?: keyof typeof buttonStyles }) {
+  return <Link className={`inline-block ${buttonBase} ${buttonStyles[variant]}`} {...props} />;
 }
 
 interface FieldProps extends ComponentProps<'input'> {

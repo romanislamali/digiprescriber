@@ -1,6 +1,6 @@
 # 0004. Tenant-owned patient records
 
-- Status: Accepted by the product owner on 2026-12-31; not implemented yet
+- Status: Accepted by the product owner on 2026-12-31; patient registration, search and editing are implemented
 - Date: 2026-12-31
 - Replaces: the shared `patients` and `patient_tenant_links` model in baseline sections 6.1 and 7.2
 

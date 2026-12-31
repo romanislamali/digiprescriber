@@ -1,4 +1,4 @@
--- PROPOSAL FOR REVIEW. Future migration 3: patient directory.
+-- Patient directory. Approved design: docs/architecture/schema-v1/README.md
 BEGIN;
 SET LOCAL lock_timeout = '5s';
 SET LOCAL row_security = off;
