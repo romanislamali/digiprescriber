@@ -4,9 +4,7 @@ Bangladesh-first digital prescription and doctor practice management SaaS.
 [DigiPrescriber_Product_Architecture_and_Roadmap.md](docs/architecture/DigiPrescriber_Product_Architecture_and_Roadmap.md)
 is the product and architecture baseline. Decisions are recorded in [docs/decisions](docs/decisions).
 
-**Status:** engineering foundation. The identity, tenancy and audit tables, tenant gateway and audit
-writer exist, and people can register, sign in, reset a password, create a workspace and keep a patient list. There are no
-prescriptions yet. Do not enter real patient data.
+**Status:** early development. People can register, sign in, reset a password, create a workspace, keep a patient list and write prescription drafts that save themselves. Prescriptions cannot be finalized or printed yet. Do not enter real patient data.
 
 ## Layout
 

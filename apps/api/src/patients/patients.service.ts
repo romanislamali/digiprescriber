@@ -42,7 +42,7 @@ export interface Patient {
   version: number;
 }
 
-const FIELDS = {
+export const PATIENT_FIELDS = {
   id: true,
   fullName: true,
   sex: true,
@@ -53,7 +53,7 @@ const FIELDS = {
 } as const;
 
 type Row = Omit<Patient, 'dateOfBirth'> & { dateOfBirth: Date | null };
-const toPatient = (row: Row): Patient => ({
+export const toPatient = (row: Row): Patient => ({
   ...row,
   dateOfBirth: row.dateOfBirth?.toISOString().slice(0, 10) ?? null,
 });
@@ -89,7 +89,7 @@ export class PatientsService {
         },
         orderBy: { id: 'desc' },
         take: PAGE_SIZE + 1,
-        select: FIELDS,
+        select: PATIENT_FIELDS,
       });
       const patients = rows.slice(0, PAGE_SIZE).map(toPatient);
       audit({ action: 'patient.search', resourceType: RESOURCE, resultCount: patients.length });
@@ -118,7 +118,7 @@ export class PatientsService {
           phone: input.phone,
           ...(await this.birthColumns(tx, context, input.birth, null)),
         },
-        select: FIELDS,
+        select: PATIENT_FIELDS,
       });
       audit({ action: 'patient.create', resourceType: RESOURCE, resourceId: row.id });
       return toPatient(row);
@@ -169,7 +169,7 @@ export class PatientsService {
   ): Promise<Patient> {
     const row = await tx.patient.findFirst({
       where: { id, tenantId, archivedAt: null },
-      select: FIELDS,
+      select: PATIENT_FIELDS,
     });
     if (row) return toPatient(row);
     throw new AuditedRefusal(new NotFoundException(), {
@@ -196,7 +196,7 @@ export class PatientsService {
       },
       orderBy: { id: 'desc' },
       take: DUPLICATES_SHOWN,
-      select: FIELDS,
+      select: PATIENT_FIELDS,
     });
     if (rows.length === 0) return;
     throw new AuditedRefusal(

@@ -9,6 +9,7 @@ import { SignInPage } from '../features/auth/SignInPage';
 import { DashboardPage } from '../features/dashboard/DashboardPage';
 import { PatientListPage } from '../features/patients/PatientListPage';
 import { EditPatientPage, NewPatientPage, PatientPage } from '../features/patients/PatientPages';
+import { DraftPage } from '../features/prescriptions/DraftPage';
 import { WorkspaceGate } from '../features/workspace/WorkspaceGate';
 import { setSession } from '../features/auth/session';
 import { I18nProvider, useI18n } from '../i18n/i18n';
@@ -52,6 +53,7 @@ export function App() {
                   <Route path=":id" element={<PatientPage />} />
                   <Route path=":id/edit" element={<EditPatientPage />} />
                 </Route>
+                <Route path="prescriptions/:id" element={<DraftPage />} />
               </Route>
             </Route>
             <Route element={<RequireSignedOut />}>

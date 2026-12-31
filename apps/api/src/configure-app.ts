@@ -18,6 +18,8 @@ export function configureApp(app: NestExpressApplication): void {
   app.use(helmet());
   app.use(requestContext);
   app.use(csrfProtection(config.get('WEB_ORIGIN', { infer: true })));
+  // The default of 100 kB is too small for a full prescription draft in Bangla.
+  app.useBodyParser('json', { limit: '300kb' });
   app.useGlobalFilters(new SafeExceptionFilter(app.get(HttpAdapterHost).httpAdapter));
   app.setGlobalPrefix('api/v1', { exclude: ['health/live', 'health/ready'] });
   app.enableShutdownHooks();

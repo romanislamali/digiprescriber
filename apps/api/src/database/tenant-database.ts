@@ -13,7 +13,7 @@ import { setTenantContext, TRANSACTION_OPTIONS } from './tenant-context.js';
  */
 export type TenantTransaction = Pick<
   Prisma.TransactionClient,
-  'tenant' | 'tenantMembership' | 'patient'
+  'tenant' | 'tenantMembership' | 'patient' | 'consultation' | 'prescription'
 >;
 
 export interface TenantContext {

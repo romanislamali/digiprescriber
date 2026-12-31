@@ -62,8 +62,9 @@ test('a doctor registers, signs out and signs in; another site cannot act for th
 }) => {
   const problems: string[] = [];
   page.on('console', (message) => {
-    // Browsers log every 401 as an error; asking "who is signed in?" returns one by design.
-    if (message.type() === 'error' && !message.text().includes('401'))
+    // Browsers log refused requests as errors. Two kinds are part of this test: 401 without a
+    // session, and 409 for a draft changed in two tabs.
+    if (message.type() === 'error' && !/\b(401|409)\b/.test(message.text()))
       problems.push(message.text());
   });
   page.on('pageerror', (error) => problems.push(error.message));
@@ -160,6 +161,49 @@ test('a doctor registers, signs out and signs in; another site cannot act for th
     await expect(page.getByRole('link', { name: 'করিম হাসান সিনথেটিক' })).toBeVisible();
     expect(page.url()).toBe(`${APP}/patients`);
     await page.getByRole('navigation').getByRole('link', { name: 'ড্যাশবোর্ড' }).click();
+  });
+
+  await test.step('a prescription draft saves itself and survives two tabs and a lost session', async () => {
+    await page.getByRole('navigation').getByRole('link', { name: 'রোগী' }).click();
+    await page.getByRole('link', { name: 'করিম হাসান সিনথেটিক' }).click();
+    await page.getByRole('button', { name: 'নতুন প্রেসক্রিপশন' }).click();
+    await expect(page.getByText('খসড়া, বৈধ প্রেসক্রিপশন নয়')).toBeVisible();
+    const saved = page.getByText('সেভ হয়েছে', { exact: true });
+
+    await page.getByLabel('রোগনির্ণয়').fill('কাল্পনিক রোগ');
+    await page.getByRole('button', { name: 'ওষুধ যোগ করুন' }).click();
+    await page.keyboard.type('কাল্পনিক ওষুধ');
+    await page.getByLabel('কখন, কয়বার').fill('১+০+১');
+    await expect(saved).toBeVisible();
+    await page.reload();
+    await expect(page.getByLabel('রোগনির্ণয়')).toHaveValue('কাল্পনিক রোগ');
+    await expect(page.getByLabel('ওষুধের নাম')).toHaveValue('কাল্পনিক ওষুধ');
+
+    const otherTab = await context.newPage();
+    await otherTab.goto(page.url());
+    await otherTab.getByLabel('পরামর্শ').fill('অন্য ট্যাবের লেখা');
+    await expect(otherTab.getByText('সেভ হয়েছে', { exact: true })).toBeVisible();
+    await otherTab.close();
+    await page.getByLabel('পরামর্শ').fill('এই ট্যাবের লেখা');
+    await expect(page.getByText('অন্য ট্যাবের লেখা')).toBeVisible();
+    await page.getByRole('button', { name: 'এই পাতার লেখা রাখুন' }).click();
+    await expect(saved).toBeVisible();
+
+    await context.clearCookies();
+    await page.getByLabel('ফলো-আপ').fill('৭ দিন পর');
+    await expect(page.getByText('শেষ পরিবর্তন সেভ হয়নি')).toBeVisible();
+    await page.getByLabel('ইমেইল').fill(email);
+    await page.getByLabel('পাসওয়ার্ড', { exact: true }).fill(PASSWORD);
+    await page.getByRole('button', { name: 'সাইন-ইন', exact: true }).click();
+    await expect(page.getByLabel('ফলো-আপ')).toHaveValue('৭ দিন পর');
+    await expect(saved).toBeVisible();
+    await page.reload();
+    await expect(page.getByLabel('ফলো-আপ')).toHaveValue('৭ দিন পর');
+    await expect(page.getByLabel('পরামর্শ')).toHaveValue('এই ট্যাবের লেখা');
+
+    await page.getByRole('button', { name: 'খসড়া বাতিল করুন' }).click();
+    await page.getByRole('button', { name: 'হ্যাঁ, বাতিল করুন' }).click();
+    await expect(page.getByText('এখনো কোনো খসড়া নেই।')).toBeVisible();
   });
 
   await test.step('a forgotten password is replaced, which ends the open session', async () => {

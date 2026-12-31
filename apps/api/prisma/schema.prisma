@@ -230,9 +230,11 @@ model Tenant {
   createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz()
   updatedAt DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz()
 
-  memberships TenantMembership[]
-  auditEvents AuditEvent[]
-  patients    Patient[]
+  memberships   TenantMembership[]
+  auditEvents   AuditEvent[]
+  patients      Patient[]
+  consultations Consultation[]
+  prescriptions Prescription[]
 
   @@map("tenants")
   @@schema("app")
@@ -252,6 +254,7 @@ model TenantMembership {
   user   User   @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
   createdPatients Patient[]
+  consultations   Consultation[]
 
   @@unique([tenantId, id])
   @@unique([tenantId, userId])
@@ -277,6 +280,8 @@ model Patient {
 
   tenant    Tenant           @relation(fields: [tenantId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   createdBy TenantMembership @relation(fields: [tenantId, createdByMembershipId], references: [tenantId, id], onDelete: NoAction, onUpdate: NoAction, map: "patients_created_by_fkey")
+
+  consultations Consultation[]
 
   @@unique([tenantId, id])
   @@index([tenantId, fullName], map: "patients_tenant_name_idx")
@@ -308,5 +313,51 @@ model AuditEvent {
   @@index([tenantId, occurredAt], map: "audit_events_tenant_time_idx")
   @@index([tenantId, resourceType, resourceId], map: "audit_events_tenant_resource_idx")
   @@map("audit_events")
+  @@schema("app")
+}
+
+model Consultation {
+  id                 String   @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId           String   @map("tenant_id") @db.Uuid
+  patientId          String   @map("patient_id") @db.Uuid
+  doctorMembershipId String   @map("doctor_membership_id") @db.Uuid
+  startedAt          DateTime @default(dbgenerated("transaction_timestamp()")) @map("started_at") @db.Timestamptz()
+
+  tenant       Tenant           @relation(fields: [tenantId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  patient      Patient          @relation(fields: [tenantId, patientId], references: [tenantId, id], onDelete: NoAction, onUpdate: NoAction, map: "consultations_patient_fkey")
+  doctor       TenantMembership @relation(fields: [tenantId, doctorMembershipId], references: [tenantId, id], onDelete: NoAction, onUpdate: NoAction, map: "consultations_doctor_fkey")
+  prescription Prescription?
+
+  @@unique([tenantId, id])
+  @@index([tenantId, patientId, id], map: "consultations_tenant_patient_idx")
+  @@index([tenantId, doctorMembershipId, id], map: "consultations_tenant_doctor_idx")
+  @@map("consultations")
+  @@schema("app")
+}
+
+/// The working copy that autosave overwrites. Never an official prescription.
+model Prescription {
+  id              String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId        String    @map("tenant_id") @db.Uuid
+  consultationId  String    @map("consultation_id") @db.Uuid
+  chiefComplaints String    @default("") @map("chief_complaints")
+  history         String    @default("")
+  examination     String    @default("")
+  diagnosis       String    @default("")
+  investigations  String    @default("")
+  advice          String    @default("")
+  followUp        String    @default("") @map("follow_up")
+  medicines       Json      @default("[]")
+  version         Int       @default(1)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz()
+  discardedAt     DateTime? @map("discarded_at") @db.Timestamptz()
+
+  tenant       Tenant       @relation(fields: [tenantId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  consultation Consultation @relation(fields: [tenantId, consultationId], references: [tenantId, id], onDelete: NoAction, onUpdate: NoAction, map: "prescriptions_consultation_fkey")
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, consultationId])
+  @@map("prescriptions")
   @@schema("app")
 }

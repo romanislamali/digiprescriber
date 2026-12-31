@@ -4,6 +4,7 @@ import { Button, ButtonLink, ErrorAlert } from '../../components/ui';
 import { usePageTitle } from '../../components/usePageTitle';
 import { useI18n } from '../../i18n/i18n';
 import { ApiError } from '../../lib/api';
+import { PatientDrafts } from '../prescriptions/PatientDrafts';
 import { PatientForm } from './PatientForm';
 import { PatientSummary, useAgeText } from './PatientSummary';
 import {
@@ -144,6 +145,7 @@ function PatientDetails({ patient }: { patient: Patient }) {
           ))}
         </dl>
       </section>
+      <PatientDrafts patientId={patient.id} />
     </>
   );
 }

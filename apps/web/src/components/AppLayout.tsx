@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { NavLink } from 'react-router';
 import { useSession, useSignOut } from '../features/auth/session';
+import { UnsavedNotice } from '../features/prescriptions/UnsavedNotice';
 import { useI18n } from '../i18n/i18n';
 import { Brand, Button, ErrorAlert, LanguageButton } from './ui';
 
@@ -60,6 +61,7 @@ export function AppLayout({
             {t.testDataOnly}
           </p>
         )}
+        {showNavigation && <UnsavedNotice />}
         {children}
       </main>
     </div>

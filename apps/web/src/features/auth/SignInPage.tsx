@@ -4,6 +4,7 @@ import { useLocation } from 'react-router';
 import { z } from 'zod';
 import { Button, ErrorAlert, TextField } from '../../components/ui';
 import { useI18n } from '../../i18n/i18n';
+import { hasUnsavedDrafts } from '../prescriptions/draft-saver';
 import { AuthLayout, AuthLink } from './AuthLayout';
 import { useSignInRequest } from './session';
 
@@ -29,6 +30,11 @@ export function SignInPage() {
         {passwordChanged && !signIn.isError && (
           <p role="status" className="rounded-lg bg-teal-50 p-3 text-sm text-teal-900">
             {t.signIn.passwordChanged}
+          </p>
+        )}
+        {hasUnsavedDrafts() && (
+          <p role="status" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950">
+            {t.signIn.unsavedDraft}
           </p>
         )}
         {signIn.isError && <ErrorAlert>{errorText(signIn.error)}</ErrorAlert>}

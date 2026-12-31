@@ -1,9 +1,9 @@
 # Prescription drafts
 
-- **Status:** Drafts and P1 to P5 approved on 2026-12-31. Layouts, templates, medicine data and finalizing
+- **Status:** P1 to P5 approved on 2026-12-31. Drafts and the editor are implemented. Layouts, templates, medicine data and finalizing
   still need their own schema review.
 - **Date:** 2026-12-31
-- **Schema:** [04-prescription-drafts.sql](schema-v1/04-prescription-drafts.sql)
+- **Schema:** [migration](../../apps/api/prisma/migrations/20261231210000_prescription_drafts/migration.sql)
 - **Decision record:** [0008](../decisions/0008-prescription-drafts-and-versions.md)
 
 ## Scope
@@ -107,7 +107,7 @@ in the pilot.
 - If the draft was changed elsewhere, saving stops and the doctor chooses which text to keep. Nothing is
   overwritten silently.
 - If the session ends, the text stays in memory while the same doctor signs in again. It is never put in
-  browser storage. Today the application drops everything and shows the sign-in page, so this must change.
+  browser storage. Text written by somebody else is dropped at sign-in. Closing the tab loses it, after a warning from the browser.
 - The patient page lists drafts and offers to continue one before starting another.
 
 ## Layouts, templates and medicine data
@@ -168,7 +168,9 @@ PostgreSQL database with synthetic data. That database has been removed. 32 chec
 isolation, references across workspaces, missing rights, stale and simultaneous saves, size limits and
 discarding. One check switched RLS off to confirm that the test would notice a leak.
 
-**Not tested:** the API, the editor, the Prisma models, the finalizing design above and performance.
+The implementation has its own API, editor and browser tests.
+
+**Not tested:** the finalizing design above, performance with realistic data, and use by a doctor.
 
 ## Approved decisions
 

@@ -1,5 +1,6 @@
 import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '../../lib/api';
+import { keepOnlyDraftsOf, saveUnsavedDrafts } from '../prescriptions/draft-saver';
 
 export interface User {
   id: string;
@@ -30,6 +31,7 @@ export function useSession() {
 
 /** Drops everything loaded so far. The session entry is replaced, not removed: open pages watch it. */
 export function setSession(queryClient: QueryClient, session: Session | null): void {
+  if (session) keepOnlyDraftsOf(session.user.id);
   queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== sessionKey[0] });
   queryClient.setQueryData(sessionKey, session);
 }
@@ -52,7 +54,10 @@ export function useSignInRequest<Input extends object>(path: string) {
 export function useSignOut() {
   const changeUser = useChangeUser();
   return useMutation({
-    mutationFn: () => api.post<null>('/auth/sign-out'),
+    mutationFn: async () => {
+      await saveUnsavedDrafts();
+      return api.post<null>('/auth/sign-out');
+    },
     onSuccess: () => changeUser(null),
   });
 }

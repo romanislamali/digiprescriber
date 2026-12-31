@@ -53,7 +53,9 @@ describe('tenant isolation', () => {
     await db.end();
     expect(rows.map((row) => row.relname)).toEqual([
       'audit_events',
+      'consultations',
       'patients',
+      'prescriptions',
       'tenant_memberships',
       'tenants',
     ]);
@@ -313,5 +315,83 @@ describe('sessions', () => {
     await expect(auth.user.create({ data: { email: 'Mixed@Example.test' } })).rejects.toThrow(
       /users_email_normalized/,
     );
+  });
+});
+
+describe('consultations and prescription drafts', () => {
+  const inB = <T>(work: (tx: Prisma.TransactionClient) => Promise<T>) => inContext(app, b, work);
+  const patientOf = async (workspace: Workspace) => {
+    const row = await inContext(app, workspace, (tx) =>
+      tx.patient.create({
+        data: {
+          tenantId: workspace.tenantId,
+          fullName: 'Synthetic patient',
+          createdByMembershipId: workspace.membershipId,
+        },
+      }),
+    );
+    return row.id;
+  };
+  const visit = (workspace: Workspace, patientId: string, doctor = workspace) => ({
+    tenantId: workspace.tenantId,
+    patientId,
+    doctorMembershipId: doctor.membershipId,
+  });
+  let patientA: string;
+  let patientB: string;
+  let theirs: { consultationId: string; id: string };
+
+  beforeAll(async () => {
+    [patientA, patientB] = [await patientOf(a), await patientOf(b)];
+    theirs = await inB(async (tx) => {
+      const { id: consultationId } = await tx.consultation.create({ data: visit(b, patientB) });
+      return tx.prescription.create({ data: { tenantId: b.tenantId, consultationId } });
+    });
+  });
+
+  it('are visible and changeable only in their own tenant', async () => {
+    expect([await app.consultation.count(), await app.prescription.count()]).toEqual([0, 0]);
+    await inA(async (tx) => {
+      const { id, consultationId } = theirs;
+      expect(await tx.consultation.findUnique({ where: { id: consultationId } })).toBeNull();
+      expect(await tx.prescription.findUnique({ where: { id } })).toBeNull();
+      const { count } = await tx.prescription.updateMany({ where: { id }, data: { advice: 'x' } });
+      expect(count).toBe(0);
+    });
+  });
+
+  it('cannot refer to another tenant’s patient, doctor or visit', async () => {
+    const foreignKey = /[Ff]oreign key/;
+    const start = (data: ReturnType<typeof visit>) => inA((tx) => tx.consultation.create({ data }));
+    await expect(start(visit(b, patientB))).rejects.toThrow(RLS);
+    await expect(start(visit(a, patientB))).rejects.toThrow(foreignKey);
+    await expect(start(visit(a, patientA, b))).rejects.toThrow(foreignKey);
+    await expect(
+      inA((tx) =>
+        tx.prescription.create({
+          data: { tenantId: a.tenantId, consultationId: theirs.consultationId },
+        }),
+      ),
+    ).rejects.toThrow(foreignKey);
+  });
+
+  it('cannot move to another patient, doctor, visit or time, and cannot be deleted', async () => {
+    for (const data of [
+      { patientId: patientB },
+      { doctorMembershipId: b.membershipId },
+      { startedAt: new Date(0) },
+    ]) {
+      await expect(inB((tx) => tx.consultation.updateMany({ data }))).rejects.toThrow(DENIED);
+    }
+    await expect(
+      inB((tx) =>
+        tx.consultation.create({ data: { ...visit(b, patientB), startedAt: new Date(0) } }),
+      ),
+    ).rejects.toThrow(DENIED);
+    await expect(
+      inB((tx) => tx.prescription.updateMany({ data: { consultationId: theirs.consultationId } })),
+    ).rejects.toThrow(DENIED);
+    await expect(inB((tx) => tx.prescription.deleteMany())).rejects.toThrow(DENIED);
+    await expect(inB((tx) => tx.consultation.deleteMany())).rejects.toThrow(DENIED);
   });
 });

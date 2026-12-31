@@ -24,6 +24,8 @@ interface I18n {
   number: (value: number) => string;
   /** Shows a "YYYY-MM-DD" calendar date. */
   date: (value: string) => string;
+  /** Shows a moment in the time zone of this device. */
+  dateTime: (value: string) => string;
 }
 const I18nContext = createContext<I18n | null>(null);
 
@@ -43,6 +45,10 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       number,
       date: (value) =>
         new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' }).format(
+          new Date(value),
+        ),
+      dateTime: (value) =>
+        new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(
           new Date(value),
         ),
       toggleLanguage: () => {

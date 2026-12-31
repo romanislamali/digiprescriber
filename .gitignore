@@ -17,3 +17,6 @@ apps/api/src/generated/
 .DS_Store
 .idea/
 .vscode/
+
+# Downloaded medicine lists: no permission to redistribute has been confirmed
+/data/

@@ -1,5 +1,4 @@
--- PROPOSAL FOR REVIEW. Consultations and prescription drafts.
--- Design: docs/architecture/prescription-drafts.md
+-- Consultations and prescription drafts. Approved design: docs/architecture/prescription-drafts.md
 BEGIN;
 SET LOCAL lock_timeout = '5s';
 SET LOCAL row_security = off;
