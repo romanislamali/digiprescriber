@@ -1,0 +1,274 @@
+// Checks, grants, policies and functions live in the migrations; Prisma cannot express them.
+// Migrations are written by hand. See docs/architecture/schema-v1/README.md
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  // Explicit, because Prisma would otherwise copy the .ts imports that only the tests use.
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+  schemas  = ["identity", "app"]
+}
+
+// ------------------------------------------------------------------ identity
+
+enum UserStatus {
+  ACTIVE
+  DISABLED
+
+  @@map("user_status")
+  @@schema("identity")
+}
+
+enum SessionKind {
+  MFA_PENDING
+  FULL
+
+  @@map("session_kind")
+  @@schema("identity")
+}
+
+enum SessionEndReason {
+  SIGNED_OUT
+  ROTATED
+  PASSWORD_CHANGED
+  PASSWORD_RESET
+  MFA_CHANGED
+  REVOKED_BY_USER
+  ACCOUNT_DISABLED
+
+  @@map("session_end_reason")
+  @@schema("identity")
+}
+
+enum UserTokenPurpose {
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+
+  @@map("user_token_purpose")
+  @@schema("identity")
+}
+
+enum SecurityEventOutcome {
+  SUCCEEDED
+  FAILED
+  DENIED
+
+  @@map("event_outcome")
+  @@schema("identity")
+}
+
+model User {
+  id              String     @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  email           String     @unique
+  emailVerifiedAt DateTime?  @map("email_verified_at") @db.Timestamptz()
+  status          UserStatus @default(ACTIVE)
+  createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt       DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz()
+
+  passwordCredential PasswordCredential?
+  sessions           Session[]
+  tokens             UserToken[]
+  memberships        TenantMembership[]
+
+  @@map("users")
+  @@schema("identity")
+}
+
+model PasswordCredential {
+  userId       String   @id @map("user_id") @db.Uuid
+  passwordHash String   @map("password_hash")
+  changedAt    DateTime @default(now()) @map("changed_at") @db.Timestamptz()
+  user         User     @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@map("password_credentials")
+  @@schema("identity")
+}
+
+model Session {
+  id              String            @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  userId          String            @map("user_id") @db.Uuid
+  tokenHash       Bytes             @unique @map("token_hash")
+  kind            SessionKind
+  activeTenantId  String?           @map("active_tenant_id") @db.Uuid
+  startedAt       DateTime          @map("started_at") @db.Timestamptz()
+  authenticatedAt DateTime          @map("authenticated_at") @db.Timestamptz()
+  mfaVerifiedAt   DateTime?         @map("mfa_verified_at") @db.Timestamptz()
+  createdAt       DateTime          @default(now()) @map("created_at") @db.Timestamptz()
+  lastUsedAt      DateTime          @default(now()) @map("last_used_at") @db.Timestamptz()
+  expiresAt       DateTime          @map("expires_at") @db.Timestamptz()
+  revokedAt       DateTime?         @map("revoked_at") @db.Timestamptz()
+  revokedReason   SessionEndReason? @map("revoked_reason")
+  ip              String?           @db.Inet
+  userAgent       String?           @map("user_agent")
+  user            User              @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+  @@schema("identity")
+}
+
+model UserToken {
+  id        String           @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  userId    String           @map("user_id") @db.Uuid
+  purpose   UserTokenPurpose
+  email     String
+  tokenHash Bytes            @unique @map("token_hash")
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz()
+  expiresAt DateTime         @map("expires_at") @db.Timestamptz()
+  usedAt    DateTime?        @map("used_at") @db.Timestamptz()
+  user      User             @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([userId])
+  @@map("user_tokens")
+  @@schema("identity")
+}
+
+model RateLimit {
+  scope       String
+  keyHash     Bytes    @map("key_hash")
+  windowStart DateTime @map("window_start") @db.Timestamptz()
+  attempts    Int      @default(1)
+  expiresAt   DateTime @map("expires_at") @db.Timestamptz()
+
+  @@id([scope, keyHash, windowStart])
+  @@index([expiresAt])
+  @@map("rate_limits")
+  @@schema("identity")
+}
+
+/// Insert-only. Use createMany(): create() reads the row back, which is not permitted.
+model SecurityEvent {
+  id          String               @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  occurredAt  DateTime             @default(dbgenerated("transaction_timestamp()")) @map("occurred_at") @db.Timestamptz()
+  type        String
+  outcome     SecurityEventOutcome
+  userId      String?              @map("user_id") @db.Uuid
+  subjectHash Bytes?               @map("subject_hash")
+  sessionId   String?              @map("session_id") @db.Uuid
+  requestId   String               @map("request_id") @db.Uuid
+  ip          String?              @db.Inet
+
+  @@index([userId, occurredAt], map: "security_events_user_idx")
+  @@map("security_events")
+  @@schema("identity")
+}
+
+// ----------------------------------------------------------------------- app
+
+enum TenantType {
+  SOLO
+  CLINIC
+
+  @@map("tenant_type")
+  @@schema("app")
+}
+
+enum TenantStatus {
+  ACTIVE
+  SUSPENDED
+
+  @@map("tenant_status")
+  @@schema("app")
+}
+
+enum TenantRole {
+  TENANT_OWNER
+  DOCTOR
+
+  @@map("tenant_role")
+  @@schema("app")
+}
+
+enum MembershipStatus {
+  ACTIVE
+  SUSPENDED
+  REMOVED
+
+  @@map("membership_status")
+  @@schema("app")
+}
+
+enum ActorType {
+  USER
+  SYSTEM
+  PLATFORM_STAFF
+
+  @@map("actor_type")
+  @@schema("app")
+}
+
+enum AuditOutcome {
+  ALLOWED
+  DENIED
+
+  @@map("event_outcome")
+  @@schema("app")
+}
+
+/// The API generates the ID, because the tenant context must be set before the insert.
+model Tenant {
+  id        String       @id @db.Uuid
+  name      String
+  type      TenantType
+  status    TenantStatus @default(ACTIVE)
+  timezone  String       @default("Asia/Dhaka")
+  createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz()
+
+  memberships TenantMembership[]
+  auditEvents AuditEvent[]
+
+  @@map("tenants")
+  @@schema("app")
+}
+
+model TenantMembership {
+  id          String           @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId    String           @map("tenant_id") @db.Uuid
+  userId      String           @map("user_id") @db.Uuid
+  displayName String           @map("display_name")
+  roles       TenantRole[]
+  status      MembershipStatus @default(ACTIVE)
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt   DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz()
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  user   User   @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, userId])
+  @@index([userId])
+  @@map("tenant_memberships")
+  @@schema("app")
+}
+
+/// Insert-only. Use createMany(): create() reads the row back, which is not permitted.
+model AuditEvent {
+  id                String       @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId          String       @map("tenant_id") @db.Uuid
+  occurredAt        DateTime     @default(dbgenerated("transaction_timestamp()")) @map("occurred_at") @db.Timestamptz()
+  actorType         ActorType    @map("actor_type")
+  actorUserId       String?      @map("actor_user_id") @db.Uuid
+  actorMembershipId String?      @map("actor_membership_id") @db.Uuid
+  actorName         String?      @map("actor_name")
+  action            String
+  outcome           AuditOutcome
+  resourceType      String       @map("resource_type")
+  resourceId        String?      @map("resource_id") @db.Uuid
+  changedFields     String[]     @default([]) @map("changed_fields")
+  resultCount       Int?         @map("result_count")
+  requestId         String       @map("request_id") @db.Uuid
+  sessionId         String?      @map("session_id") @db.Uuid
+  ip                String?      @db.Inet
+  tenant            Tenant       @relation(fields: [tenantId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([tenantId, occurredAt], map: "audit_events_tenant_time_idx")
+  @@index([tenantId, resourceType, resourceId], map: "audit_events_tenant_resource_idx")
+  @@map("audit_events")
+  @@schema("app")
+}

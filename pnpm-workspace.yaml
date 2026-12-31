@@ -1,0 +1,17 @@
+packages:
+  - apps/*
+
+saveExact: true
+engineStrict: true
+
+# Install scripts are blocked unless listed. Prisma's fetch its schema engine.
+onlyBuiltDependencies:
+  - '@prisma/engines'
+  - prisma
+
+# Security fixes for tooling dependencies. Remove each once the parent package
+# ships a fixed version: prisma (effect, mysql2), @nestjs/cli (minimatch).
+overrides:
+  'prisma>mysql2': 3.27.0
+  '@prisma/config>effect': 3.22.6
+  '@nestjs/cli>minimatch': 11.0.31

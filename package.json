@@ -1,0 +1,36 @@
+{
+  "name": "digiprescriber",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.34.11",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "env:init": "node scripts/init-env.js",
+    "dev": "pnpm run --parallel --filter \"./apps/*\" dev",
+    "build": "pnpm run --recursive build",
+    "db:up": "docker compose --env-file .env.database -f infrastructure/docker/compose.yaml up -d --wait",
+    "db:down": "docker compose --env-file .env.database -f infrastructure/docker/compose.yaml down",
+    "db:setup": "pnpm --filter @digiprescriber/api run db:setup",
+    "db:migrate": "pnpm --filter @digiprescriber/api run db:migrate",
+    "db:generate": "pnpm --filter @digiprescriber/api run db:generate",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "eslint . --max-warnings 0",
+    "typecheck": "pnpm run --recursive typecheck",
+    "test": "pnpm run --recursive test",
+    "test:integration": "pnpm --filter @digiprescriber/api run test:integration"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.17.0",
+    "eslint-config-prettier": "10.3.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "17.15.1",
+    "prettier": "3.10.3",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.79.0"
+  }
+}

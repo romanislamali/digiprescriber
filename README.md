@@ -1,1 +1,82 @@
-# digiprescriber
+# DigiPrescriber
+
+Bangladesh-first digital prescription and doctor practice management SaaS.
+[DigiPrescriber_Product_Architecture_and_Roadmap.md](docs/architecture/DigiPrescriber_Product_Architecture_and_Roadmap.md)
+is the product and architecture baseline. Decisions are recorded in [docs/decisions](docs/decisions).
+
+**Status:** engineering foundation. The identity, tenancy and audit tables exist, with isolation
+tests, but there is no sign-in, tenant gateway or clinical functionality yet. Do not enter real patient data.
+
+## Layout
+
+| Path                      | Contents                                          |
+| ------------------------- | ------------------------------------------------- |
+| `apps/api`                | NestJS REST API, Prisma schema                    |
+| `apps/web`                | React + Vite web application                      |
+| `infrastructure/docker`   | Docker Compose for local PostgreSQL               |
+| `infrastructure/database` | Database roles and privileges                     |
+| `docs/architecture`       | Architecture baseline, security and schema design |
+| `docs/decisions`          | Architecture Decision Records                     |
+
+## Run locally
+
+Requires Node.js 24, pnpm 10 (`npm install --global pnpm@10.34.11`) and Docker with Compose v2.
+
+```sh
+pnpm install
+pnpm env:init          # creates .env and .env.database with random local passwords
+pnpm db:generate       # generates the Prisma client
+pnpm db:up             # starts PostgreSQL and waits until it is healthy
+pnpm db:setup          # creates the database roles; safe to repeat
+pnpm db:migrate        # applies migrations
+pnpm dev               # API and web together
+```
+
+| Service    | Address                            |
+| ---------- | ---------------------------------- |
+| Web        | http://127.0.0.1:5173              |
+| API live   | http://127.0.0.1:4000/health/live  |
+| API ready  | http://127.0.0.1:4000/health/ready |
+| PostgreSQL | 127.0.0.1:5442                     |
+
+Everything listens on loopback only. `/health/live` means the process is up; `/health/ready`
+returns 503 when the database does not answer.
+
+### Database access
+
+| File            | Used by                          | Contains                                                   |
+| --------------- | -------------------------------- | ---------------------------------------------------------- |
+| `.env`          | The API                          | Restricted logins: `digi_app` and `digi_auth`              |
+| `.env.database` | Docker, setup, migrations, tests | Administrator and migration logins; never given to the API |
+
+`pnpm db:setup` applies changed role passwords. The administrator password is fixed when the volume is
+first created. `pnpm db:down` stops PostgreSQL and keeps its data.
+
+Migrations are written by hand, together with `schema.prisma`; follow the rules in the
+[schema design](docs/architecture/schema-v1/README.md#migration-strategy). Never use `prisma db push`,
+`migrate dev` or `migrate reset`.
+
+On a slow connection, if `pnpm install` times out, use
+`pnpm install --network-concurrency=6 --fetch-timeout=300000`.
+
+## Checks
+
+CI runs the same commands.
+
+```sh
+pnpm format:check
+pnpm lint
+pnpm typecheck
+pnpm test                # no database needed
+pnpm test:integration    # needs `pnpm db:up`; rebuilds the digiprescriber_test database
+pnpm build
+```
+
+## Rules
+
+- Never commit `.env`, `.env.database` or any secret. Add new API variables to `.env.example` and `apps/api/src/config/env.ts`.
+- Raw database clients stay inside `apps/api/src/database`. Lint blocks importing them elsewhere.
+- A migration that changes policies or grants must also update the approved list in
+  `apps/api/test/catalogue.integration.test.ts`.
+- Use synthetic data only. Real patient data must not enter development or tests.
+- Pin exact dependency versions.

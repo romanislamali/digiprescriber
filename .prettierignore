@@ -1,0 +1,5 @@
+dist
+coverage
+pnpm-lock.yaml
+apps/api/src/generated
+DigiPrescriber_Product_Architecture_and_Roadmap.md
