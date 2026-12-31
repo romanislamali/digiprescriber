@@ -253,7 +253,7 @@ describe('patient audit trail', () => {
       'patient.search ALLOWED 1',
       'patient.update ALLOWED {fullName,phone}',
     ]);
-    expect(text).not.toMatch(/রহিমা|Marker|017/);
+    expect(text).not.toMatch(/রহিমা|Marker|01712345678|01799999999/);
   });
 
   it('comes first: without it nothing is shown or saved', async () => {

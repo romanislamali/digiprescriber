@@ -22,6 +22,9 @@ const text = (length: number) =>
 const medicine = z.strictObject({
   name: text(200),
   genericName: text(200),
+  form: text(200).default(''), // drafts written before the catalogue have neither of these
+  /** The product that was picked. The text is what counts; this is checked when finalizing. */
+  catalogueId: z.uuid().nullable().default(null),
   strength: text(200),
   dosage: text(200),
   route: text(200),

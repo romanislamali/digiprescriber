@@ -52,6 +52,10 @@ describe('saveDraftBody', () => {
     const full = Object.fromEntries(Object.keys(medicine).map((key) => [key, 'ক'.repeat(200)]));
     expect(accepts({ medicines: Array(50).fill(full) })).toBe(false);
   });
+  it('reads drafts from before the catalogue', () => {
+    const { medicines } = saveDraftBody.parse(draft);
+    expect(medicines).toEqual([{ ...medicine, form: '', catalogueId: null }]);
+  });
   it('refuses missing and unknown fields', () => {
     expect(accepts({ history: undefined })).toBe(false);
     expect(accepts({ status: 'FINALIZED' })).toBe(false);

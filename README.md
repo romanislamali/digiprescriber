@@ -4,7 +4,7 @@ Bangladesh-first digital prescription and doctor practice management SaaS.
 [DigiPrescriber_Product_Architecture_and_Roadmap.md](docs/architecture/DigiPrescriber_Product_Architecture_and_Roadmap.md)
 is the product and architecture baseline. Decisions are recorded in [docs/decisions](docs/decisions).
 
-**Status:** early development. People can register, sign in, reset a password, create a workspace, keep a patient list and write prescription drafts that save themselves. Prescriptions cannot be finalized or printed yet. Do not enter real patient data.
+**Status:** early development. People can register, sign in, reset a password, create a workspace, keep a patient list and write prescription drafts that save themselves, with a search for registered medicines. Prescriptions cannot be finalized or printed yet. Do not enter real patient data.
 
 ## Layout
 
@@ -72,6 +72,18 @@ returns 503 when the database does not answer.
 
 `pnpm db:setup` applies changed role passwords. The administrator password is fixed when the volume is
 first created. `pnpm db:down` stops PostgreSQL and the test inbox and keeps its data.
+
+### Medicine list
+
+The list is not in this repository, because permission to redistribute it has not been confirmed. Search finds
+nothing until it is imported.
+
+```sh
+pnpm medicines:fetch             # about 12 minutes; saves to the ignored data folder
+pnpm medicines:import            # checks and counts only
+pnpm medicines:import --apply
+pnpm medicines:review --hide <code> --reviewed-by "Name, qualification"   # after a qualified review
+```
 
 Migrations are written by hand, together with `schema.prisma`; follow the rules in the
 [schema design](docs/architecture/schema-v1/README.md#migration-strategy). Never use `prisma db push`,

@@ -1,27 +1,19 @@
-import { useDeferredValue, useEffect, useState } from 'react';
+import { useDeferredValue, useState } from 'react';
 import { Link } from 'react-router';
 import { Button, ButtonLink, ErrorAlert, TextField } from '../../components/ui';
 import { usePageTitle } from '../../components/usePageTitle';
 import { useI18n } from '../../i18n/i18n';
+import { useSettled } from '../../lib/use-settled';
 import { PatientSummary } from './PatientSummary';
 import { usePatientSearch } from './patients';
 
+/** Every search is recorded, so wait for a pause. */
 const TYPING_PAUSE_MS = 300;
-
-/** Waits for a pause in typing, because every search is recorded. */
-function useSettled(value: string): string {
-  const [settled, setSettled] = useState(value);
-  useEffect(() => {
-    const timer = setTimeout(() => setSettled(value), TYPING_PAUSE_MS);
-    return () => clearTimeout(timer);
-  }, [value]);
-  return settled;
-}
 
 export function PatientListPage() {
   const { t, errorText } = useI18n();
   const [text, setText] = useState('');
-  const query = useDeferredValue(useSettled(text.trim()));
+  const query = useDeferredValue(useSettled(text.trim(), TYPING_PAUSE_MS));
   const search = usePatientSearch(query);
   const patients = search.data?.pages.flatMap((page) => page.patients) ?? [];
   usePageTitle(t.patients.title);

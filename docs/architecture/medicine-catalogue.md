@@ -1,8 +1,9 @@
 # Medicine catalogue and search
 
-- **Status:** M1 to M5 approved on 2026-12-31.
+- **Status:** M1 to M5 approved on 2026-12-31. Search and import are implemented. The permission and the
+  qualified review are still missing.
 - **Date:** 2026-12-31
-- **Schema:** [05-medicine-catalogue.sql](schema-v1/05-medicine-catalogue.sql)
+- **Schema:** [migration](../../apps/api/prisma/migrations/20261231220000_medicine_catalogue/migration.sql)
 - **Decision record:** [0009](../decisions/0009-medicine-catalogue.md)
 
 ## Purpose
@@ -79,7 +80,9 @@ Each medicine gets two more fields. Existing drafts read them as empty.
 
 - `form`, such as "Tablet", filled in or typed.
 - `catalogueId`, the product that was picked. It is cleared when the doctor changes the name, generic name,
-  strength or form, so it never points to a different medicine than the text.
+  strength or form, so it never points to a different medicine than the text. Changing the name also clears the
+  other three, so the details of one product never stay next to the name of another. The API stores the
+  reference without checking it; finalizing must.
 
 The text is what counts. Later imports never change a draft.
 
@@ -100,7 +103,9 @@ On 2026-12-31 the SQL and the full list were loaded into a disposable database, 
 1.3 seconds and 13 MB. Searches gave the results described above. The API login could not insert, change,
 delete or truncate, and the identity login could not read.
 
-**Not tested:** the API, the search field, repeated imports, and whether the source data is correct.
+The implementation has its own API, import, search field and browser tests, with made-up products.
+
+**Not tested:** whether the source data is correct.
 
 ## Approved decisions
 

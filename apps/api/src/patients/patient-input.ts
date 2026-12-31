@@ -1,9 +1,6 @@
 import { z } from 'zod';
+import { latinDigits } from '../common/latin-digits.js';
 import { MAX_AGE_YEARS } from './birth-date.js';
-
-/** Bangla digits are typed as naturally as Latin ones. */
-const latinDigits = (text: string) =>
-  text.replace(/[০-৯]/g, (digit) => String(digit.charCodeAt(0) - 0x09e6));
 
 /** One spelling per name: Bangla letters such as "ড়" can be encoded in two ways. */
 export const normalizeText = (text: string) => text.normalize('NFC').replace(/\s+/g, ' ').trim();

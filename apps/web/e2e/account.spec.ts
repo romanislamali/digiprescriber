@@ -173,11 +173,31 @@ test('a doctor registers, signs out and signs in; another site cannot act for th
     await page.getByLabel('রোগনির্ণয়').fill('কাল্পনিক রোগ');
     await page.getByRole('button', { name: 'ওষুধ যোগ করুন' }).click();
     await page.keyboard.type('কাল্পনিক ওষুধ');
-    await page.getByLabel('কখন, কয়বার').fill('১+০+১');
+    // The list is not part of the repository, so the answer is made up. The request is real.
+    await page.route('**/api/v1/medicines/search', async (route) => {
+      expect((await route.fetch()).status()).toBe(200);
+      const product = {
+        id: '00000000-0000-7000-8000-000000000001',
+        name: 'Zeba',
+        genericName: 'Examplol',
+        strength: '500 mg',
+        form: 'Tablet',
+        company: 'Synthetic Ltd.',
+      };
+      const list = { credit: 'x', fetchedAt: '2026-12-31T00:00:00Z', reviewed: false };
+      await route.fulfill({ json: { medicines: [product], hasMore: false, list } });
+    });
+    await page.getByLabel('ওষুধের নাম').fill('zeba');
+    await expect(page.getByRole('option', { name: 'Zeba 500 mg' })).toBeVisible();
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await expect(page.getByLabel('জেনেরিক নাম')).toHaveValue('Examplol');
+    await page.keyboard.type('১+০+১'); // the focus moved on to the frequency
     await expect(saved).toBeVisible();
     await page.reload();
     await expect(page.getByLabel('রোগনির্ণয়')).toHaveValue('কাল্পনিক রোগ');
-    await expect(page.getByLabel('ওষুধের নাম')).toHaveValue('কাল্পনিক ওষুধ');
+    await expect(page.getByLabel('ওষুধের নাম')).toHaveValue('Zeba');
+    await expect(page.getByLabel('কখন, কয়বার')).toHaveValue('১+০+১');
 
     const otherTab = await context.newPage();
     await otherTab.goto(page.url());

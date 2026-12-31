@@ -32,6 +32,7 @@ const bodies = (request: string) =>
   sent.filter((entry) => entry.request === request).map(({ body }) => body);
 
 beforeEach(() => {
+  Element.prototype.scrollIntoView = () => undefined; // missing in jsdom
   localStorage.setItem('digi.language', 'en');
   sent.length = 0;
   replies = {
@@ -107,6 +108,80 @@ it('adds, orders, removes and restores medicines from the keyboard', async () =>
   // Signing out waits until the text is saved.
   const [saved] = bodies('PUT /prescriptions/d1') as [typeof text];
   expect(saved.medicines).toMatchObject([{ name: 'First', route: 'x' }, { name: 'Third' }, {}]);
+});
+
+const product = {
+  id: 'c1',
+  name: 'Zeba',
+  genericName: 'Examplol',
+  strength: '500 mg',
+  form: 'Tablet',
+  company: 'Synthetic Ltd.',
+};
+const list = { credit: 'x', fetchedAt: '2026-12-31T00:00:00Z', reviewed: false };
+const valueOf = (label: string) => screen.getByLabelText<HTMLInputElement>(label).value;
+
+it('fills in a product only when it is chosen, and never the dose', async () => {
+  const other = { ...product, id: 'c2', name: 'Zeba Extend', strength: '665 mg' };
+  replies['POST /medicines/search'] = [200, { medicines: [product, other], hasMore: false, list }];
+  open('/prescriptions/d1');
+  await userEvent.click(await screen.findByRole('button', { name: 'Add medicine' }));
+  await userEvent.keyboard('zeba');
+  await screen.findAllByRole('option');
+  screen.getByText(/not been reviewed/);
+  expect(bodies('POST /medicines/search')).toEqual([{ query: 'zeba' }]); // once, after a pause
+
+  // Enter without moving to a product keeps the typed text and starts the next row.
+  await userEvent.keyboard('{Enter}');
+  expect(screen.getAllByLabelText<HTMLInputElement>('Medicine name')[0]?.value).toBe('zeba');
+  await userEvent.click(screen.getByRole('button', { name: 'Medicine 2: Remove' }));
+
+  await userEvent.type(screen.getByLabelText('Medicine name'), ' ');
+  await screen.findAllByRole('option');
+  await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+  expect(screen.getByRole('option', { selected: true }).textContent).toContain('Zeba Extend');
+  await userEvent.keyboard('{Enter}');
+  expect(['Medicine name', 'Generic name', 'Strength', 'Form'].map(valueOf)).toEqual([
+    'Zeba Extend',
+    'Examplol',
+    '665 mg',
+    'Tablet',
+  ]);
+  expect(['Frequency', 'Duration', 'Instructions'].map(valueOf)).toEqual(['', '', '']);
+  expect(document.activeElement).toBe(screen.getByLabelText('Frequency'));
+
+  await userEvent.click(screen.getByRole('link', { name: 'Karim Synthetic' }));
+  await waitFor(() => expect(bodies('PUT /prescriptions/d1')).toHaveLength(1));
+  expect(bodies('PUT /prescriptions/d1')).toMatchObject([{ medicines: [{ catalogueId: 'c2' }] }]);
+});
+
+it('drops the details of a product when its name is changed', async () => {
+  replies['POST /medicines/search'] = [200, { medicines: [product], hasMore: false, list }];
+  open('/prescriptions/d1');
+  await userEvent.click(await screen.findByRole('button', { name: 'Add medicine' }));
+  await userEvent.keyboard('zeba');
+  await userEvent.click(await screen.findByRole('option'));
+  expect(valueOf('Generic name')).toBe('Examplol');
+  await userEvent.type(screen.getByLabelText('Medicine name'), 'x');
+  expect(['Medicine name', 'Generic name', 'Strength', 'Form'].map(valueOf)).toEqual([
+    'Zebax',
+    '',
+    '',
+    '',
+  ]);
+});
+
+it('lets the doctor type when search fails, and sends no Bangla names', async () => {
+  replies['POST /medicines/search'] = [500, {}];
+  open('/prescriptions/d1');
+  await userEvent.click(await screen.findByRole('button', { name: 'Add medicine' }));
+  await userEvent.keyboard('নাপা');
+  screen.getByText(/type the name in English/);
+  await userEvent.clear(screen.getByLabelText('Medicine name'));
+  await userEvent.keyboard('zeba');
+  await screen.findByText(/Search is not available/);
+  expect(valueOf('Medicine name')).toBe('zeba');
+  expect(bodies('POST /medicines/search')).toEqual([{ query: 'zeba' }]);
 });
 
 it('returns to the unsaved text after the session ends and the same doctor signs in', async () => {

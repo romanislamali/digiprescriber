@@ -11,6 +11,8 @@ import { connect } from './support/database.ts';
 const medicine = (name: string, frequency = '') => ({
   name,
   genericName: '',
+  form: '',
+  catalogueId: null,
   strength: '',
   dosage: '',
   route: '',

@@ -4,18 +4,22 @@ import type { Patient } from '../patients/patients';
 
 export const MEDICINE_FIELDS = [
   'name',
+  'form',
   'strength',
+  'genericName',
   'frequency',
   'duration',
   'instructions',
-  'genericName',
   'dosage',
   'route',
   'quantity',
   'notes',
 ] as const;
 export type MedicineField = (typeof MEDICINE_FIELDS)[number];
-export type Medicine = Record<MedicineField, string>;
+export type Medicine = Record<MedicineField, string> & {
+  /** The product picked from the catalogue, while the text still describes it. */
+  catalogueId: string | null;
+};
 
 /** In the order they are printed: the left column first, then the right one. */
 export const LEFT_SECTIONS = [

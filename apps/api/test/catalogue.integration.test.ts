@@ -24,6 +24,8 @@ const TABLE_GRANTS = [
   'app.prescriptions | digi_app | INSERT, SELECT',
   'app.tenant_memberships | digi_app | INSERT, SELECT',
   'app.tenants | digi_app | INSERT, SELECT',
+  'catalogue.imports | digi_app | SELECT',
+  'catalogue.medicines | digi_app | SELECT',
   'identity.password_credentials | digi_auth | INSERT, SELECT',
   'identity.rate_limits | digi_auth | DELETE, INSERT, SELECT',
   'identity.sessions | digi_auth | DELETE, INSERT, SELECT',
@@ -76,7 +78,7 @@ describe('database catalogue matches the approved design', () => {
         FROM pg_class c
         CROSS JOIN LATERAL aclexplode(c.relacl) a
         LEFT JOIN pg_roles r ON r.oid = a.grantee
-        WHERE c.relnamespace::regnamespace::text IN ('app', 'identity', 'public')
+        WHERE c.relnamespace::regnamespace::text IN ('app', 'identity', 'catalogue', 'public')
           AND a.grantee <> c.relowner
         GROUP BY c.oid, r.rolname`),
     ).toEqual(TABLE_GRANTS);
@@ -91,7 +93,7 @@ describe('database catalogue matches the approved design', () => {
         CROSS JOIN LATERAL aclexplode(t.attacl) a
         LEFT JOIN pg_roles r ON r.oid = a.grantee
         JOIN pg_class c ON c.oid = t.attrelid
-        WHERE c.relnamespace::regnamespace::text IN ('app', 'identity', 'public')
+        WHERE c.relnamespace::regnamespace::text IN ('app', 'identity', 'catalogue', 'public')
         GROUP BY t.attrelid, r.rolname, a.privilege_type`),
     ).toEqual(COLUMN_GRANTS);
   });

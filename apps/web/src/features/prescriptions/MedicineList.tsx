@@ -1,23 +1,45 @@
 import { type KeyboardEvent, useId, useState } from 'react';
 import { Button } from '../../components/ui';
 import { useI18n } from '../../i18n/i18n';
+import type { CatalogueEntry } from './medicines';
+import { MedicineSearch } from './MedicineSearch';
 import { type Medicine, MEDICINE_FIELDS, type MedicineField } from './prescriptions';
 
 const MAX_MEDICINES = 50;
-const COMMON: MedicineField[] = ['name', 'strength', 'frequency', 'duration', 'instructions'];
+const COMMON: MedicineField[] = [
+  'name',
+  'form',
+  'strength',
+  'genericName',
+  'frequency',
+  'duration',
+  'instructions',
+];
 const MORE = MEDICINE_FIELDS.filter((field) => !COMMON.includes(field));
 const WIDTHS: Partial<Record<MedicineField, string>> = {
-  name: 'col-span-2 sm:col-span-4',
-  strength: 'sm:col-span-2',
-  frequency: 'sm:col-span-2',
-  duration: 'sm:col-span-1',
-  instructions: 'col-span-2 sm:col-span-3',
+  name: 'col-span-2',
+  genericName: 'col-span-2',
+  instructions: 'col-span-2 sm:col-span-4',
 };
 const maxLength = (field: MedicineField) =>
   field === 'instructions' || field === 'notes' ? 500 : 200;
 
-const emptyMedicine = () =>
-  Object.fromEntries(MEDICINE_FIELDS.map((field) => [field, ''])) as Medicine;
+const emptyMedicine = (): Medicine => ({
+  ...(Object.fromEntries(MEDICINE_FIELDS.map((field) => [field, ''])) as Record<
+    MedicineField,
+    string
+  >),
+  catalogueId: null,
+});
+
+/** Never leaves the details of one product next to the name of another. */
+function edit(medicine: Medicine, field: MedicineField, value: string): Partial<Medicine> {
+  if (!medicine.catalogueId) return { [field]: value };
+  if (field === 'name')
+    return { name: value, genericName: '', form: '', strength: '', catalogueId: null };
+  const describesProduct = ['genericName', 'form', 'strength'].includes(field);
+  return { [field]: value, ...(describesProduct && { catalogueId: null }) };
+}
 
 let lastKey = 0;
 const newKey = () => ++lastKey;
@@ -144,29 +166,41 @@ function MedicineRow({
     event.preventDefault();
     onEnter();
   };
-  const field = (name: MedicineField) => (
-    <div key={name} className={WIDTHS[name] ?? 'sm:col-span-3'}>
-      <label htmlFor={`${id}-${name}`} className="block text-xs font-medium text-slate-700">
-        {t.prescriptions.medicineFields[name]}
-      </label>
-      <input
-        id={`${id}-${name}`}
-        autoComplete="off"
-        autoFocus={name === 'name' && autoFocus}
-        maxLength={maxLength(name)}
-        value={medicine[name]}
-        onChange={(event) => onChange({ [name]: event.target.value })}
-        onKeyDown={onKeyDown}
-        className="mt-1 block min-h-10 w-full rounded-md border border-slate-400 bg-white px-2 py-1.5 text-slate-900 focus:border-teal-700 focus:outline-2 focus:outline-teal-700"
-      />
-    </div>
-  );
+  const pick = ({ id: catalogueId, name, genericName, form, strength }: CatalogueEntry) => {
+    onChange({ name, genericName, form, strength, catalogueId });
+    document.getElementById(`${id}-frequency`)?.focus(); // the next thing to write
+  };
+  const field = (name: MedicineField) => {
+    const input = {
+      id: `${id}-${name}`,
+      autoComplete: 'off',
+      autoFocus: name === 'name' && autoFocus,
+      maxLength: maxLength(name),
+      value: medicine[name],
+      onKeyDown,
+      className:
+        'mt-1 block min-h-10 w-full rounded-md border border-slate-400 bg-white px-2 py-1.5 text-slate-900 focus:border-teal-700 focus:outline-2 focus:outline-teal-700',
+    };
+    const change = (value: string) => onChange(edit(medicine, name, value));
+    return (
+      <div key={name} className={WIDTHS[name]}>
+        <label htmlFor={input.id} className="block text-xs font-medium text-slate-700">
+          {t.prescriptions.medicineFields[name]}
+        </label>
+        {name === 'name' ? (
+          <MedicineSearch input={input} onType={change} onPick={pick} />
+        ) : (
+          <input {...input} onChange={(event) => change(event.target.value)} />
+        )}
+      </div>
+    );
+  };
 
   return (
     <li>
       <fieldset className="rounded-lg border border-slate-200 bg-slate-50 p-3">
         <legend className="sr-only">{title}</legend>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-6">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {COMMON.map(field)}
           {showMore && MORE.map(field)}
         </div>

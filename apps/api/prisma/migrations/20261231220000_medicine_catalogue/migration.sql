@@ -1,5 +1,4 @@
--- PROPOSAL FOR REVIEW. Shared, read-only list of registered medicines.
--- Design: docs/architecture/medicine-catalogue.md
+-- Shared, read-only list of registered medicines. Approved design: docs/architecture/medicine-catalogue.md
 BEGIN;
 SET LOCAL lock_timeout = '5s';
 
