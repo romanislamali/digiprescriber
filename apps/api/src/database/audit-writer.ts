@@ -1,5 +1,6 @@
-import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import type { Caller } from '../authorization/caller.js';
+import { AuditUnavailableException } from '../common/audit-unavailable.exception.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import type { AuditOutcome } from '../generated/prisma/enums.js';
 
@@ -19,16 +20,6 @@ export interface AuditActor {
   caller: Caller;
   tenantId: string;
   membershipId: string | null;
-}
-
-export class AuditUnavailableException extends ServiceUnavailableException {
-  constructor() {
-    super({
-      statusCode: 503,
-      code: 'AUDIT_UNAVAILABLE',
-      message: 'The request could not be recorded, so it was not completed.',
-    });
-  }
 }
 
 @Injectable()

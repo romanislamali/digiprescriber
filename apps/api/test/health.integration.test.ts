@@ -1,11 +1,11 @@
 import 'reflect-metadata';
 import type { Server } from 'node:http';
-import type { INestApplication } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-let app: INestApplication<Server> | undefined;
+let app: NestExpressApplication<Server> | undefined;
 
 /** AppModule reads the environment on import, so load it fresh for each app. */
 async function startApp(): Promise<Server> {
@@ -13,7 +13,7 @@ async function startApp(): Promise<Server> {
   const { AppModule } = await import('../src/app.module.js');
   const { configureApp } = await import('../src/configure-app.js');
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
-  app = moduleRef.createNestApplication<INestApplication<Server>>({ logger: false });
+  app = moduleRef.createNestApplication<NestExpressApplication<Server>>({ logger: false });
   configureApp(app);
   await app.init();
   return app.getHttpServer();

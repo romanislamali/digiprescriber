@@ -1,7 +1,7 @@
 # Tenancy, identity and security architecture
 
-- **Status:** Approved on 2026-12-31. The database roles, first migration, tenant gateway and audit writer
-  are implemented. Sign-in, sessions, MFA and verification are not. See the
+- **Status:** Approved on 2026-12-31. The database roles, first migration, tenant gateway, audit writer,
+  sessions and sign-in are implemented. Registration, password reset, MFA and doctor verification are not. See the
   [schema design](schema-v1/README.md).
 - **Date:** 2026-12-31
 - **Reviewer:** product owner
@@ -486,8 +486,8 @@ can move to the database later without changing the permission names.
 The MVP enables only Owner and Doctor. Other columns show that the model extends, and need review
 before use.
 
-- **Deny by default.** Every route must declare itself public, authenticated or permission-bound. A
-  test lists all routes and fails on any without a declaration.
+- **Deny by default.** Every route must declare `@Public()` or `@SignedIn()`; one that declares neither is
+  refused, and a test lists them. Tenant permissions are checked by the gateway.
 - **Role changes** cannot exceed the actor's own authority. Only owners can grant ownership. Role
   changes require recent password entry and are audited.
 - **Request bodies never set** tenant, role, author or status. Unknown fields are rejected.

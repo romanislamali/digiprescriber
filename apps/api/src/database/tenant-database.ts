@@ -1,8 +1,9 @@
 import { ForbiddenException, type HttpException, Injectable } from '@nestjs/common';
 import type { Caller } from '../authorization/caller.js';
 import { hasPermission, type Permission } from '../authorization/permissions.js';
+import { AuditUnavailableException } from '../common/audit-unavailable.exception.js';
 import type { Prisma } from '../generated/prisma/client.js';
-import { AuditUnavailableException, AuditWriter, type AuditEvent } from './audit-writer.js';
+import { AuditWriter, type AuditEvent } from './audit-writer.js';
 import { AppPrismaClient } from './prisma-clients.js';
 
 /**

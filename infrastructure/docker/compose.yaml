@@ -47,6 +47,8 @@ services:
       API_HOST: 0.0.0.0
       API_PORT: 4000
       DATABASE_HOST: postgres:5432
+      # Believe the client address reported by the web container.
+      TRUST_PROXY: uniquelocal
     ports:
       - '127.0.0.1:${API_PORT:-4000}:4000'
     depends_on:

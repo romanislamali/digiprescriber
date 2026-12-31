@@ -5,6 +5,22 @@ import { defineConfig, globalIgnores } from 'eslint/config';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
+const databaseInternals = {
+  group: [
+    '**/generated/prisma/**',
+    '!**/generated/prisma/enums.js',
+    '**/prisma-clients.js',
+    '**/audit-writer.js',
+    '@prisma/*',
+    'pg',
+  ],
+  message: 'Use what src/database exports; raw database clients are private to it.',
+};
+const identityDatabase = {
+  group: ['**/identity-database.js'],
+  message: 'Credentials and sessions are reachable only from src/authentication.',
+};
+
 export default defineConfig([
   globalIgnores(['**/dist', '**/coverage', 'apps/api/src/generated']),
   js.configs.recommended,
@@ -24,30 +40,17 @@ export default defineConfig([
     files: ['apps/api/**/*.ts', '*.js', 'scripts/*.js'],
     languageOptions: { globals: globals.node },
   },
+  // Tenant isolation depends on every query going through the database module.
   {
-    // Tenant isolation depends on every query going through the database module.
     files: ['apps/api/src/**/*.ts'],
-    ignores: ['apps/api/src/database/**'],
+    ignores: ['apps/api/src/database/**', 'apps/api/src/authentication/**'],
     rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            {
-              group: [
-                '**/generated/prisma/**',
-                '!**/generated/prisma/enums.js',
-                '**/prisma-clients.js',
-                '**/audit-writer.js',
-                '@prisma/*',
-                'pg',
-              ],
-              message: 'Use what src/database exports; raw database clients are private to it.',
-            },
-          ],
-        },
-      ],
+      'no-restricted-imports': ['error', { patterns: [databaseInternals, identityDatabase] }],
     },
+  },
+  {
+    files: ['apps/api/src/authentication/**/*.ts'],
+    rules: { 'no-restricted-imports': ['error', { patterns: [databaseInternals] }] },
   },
   {
     files: ['apps/api/src/**/*.ts'],

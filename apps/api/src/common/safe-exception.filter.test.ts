@@ -1,6 +1,8 @@
 import 'reflect-metadata';
 import type { Server } from 'node:http';
-import { Controller, Get, type INestApplication, Logger, NotFoundException } from '@nestjs/common';
+import { Controller, Get, Logger, NotFoundException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
@@ -21,11 +23,19 @@ class ProbeController {
   }
 }
 
-let app: INestApplication<Server>;
+let app: NestExpressApplication<Server>;
 
 beforeAll(async () => {
-  const module = await Test.createTestingModule({ controllers: [ProbeController] }).compile();
-  app = module.createNestApplication<INestApplication<Server>>({ logger: false });
+  const module = await Test.createTestingModule({
+    controllers: [ProbeController],
+    providers: [
+      {
+        provide: ConfigService,
+        useValue: new ConfigService({ WEB_ORIGIN: 'http://127.0.0.1:5173' }),
+      },
+    ],
+  }).compile();
+  app = module.createNestApplication<NestExpressApplication<Server>>({ logger: false });
   configureApp(app);
   await app.init();
 });

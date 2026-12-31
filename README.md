@@ -4,8 +4,9 @@ Bangladesh-first digital prescription and doctor practice management SaaS.
 [DigiPrescriber_Product_Architecture_and_Roadmap.md](docs/architecture/DigiPrescriber_Product_Architecture_and_Roadmap.md)
 is the product and architecture baseline. Decisions are recorded in [docs/decisions](docs/decisions).
 
-**Status:** engineering foundation. The identity, tenancy and audit tables, tenant gateway and audit
-writer exist, with tests, but there is no sign-in or clinical functionality yet. Do not enter real patient data.
+**Status:** engineering foundation. The identity, tenancy and audit tables, tenant gateway, audit
+writer, sessions and sign-in API exist, with tests, but there is no registration, sign-in page or clinical
+functionality yet. Do not enter real patient data.
 
 ## Layout
 
@@ -54,6 +55,9 @@ pnpm dev               # API and web together
 | API ready  | http://127.0.0.1:4000/health/ready |
 | PostgreSQL | 127.0.0.1:5442                     |
 
+Open the web app at exactly the `WEB_ORIGIN` address in `.env`. The API refuses changes sent from any other
+address, including `localhost` in place of `127.0.0.1`.
+
 Everything listens on loopback only. `/health/live` means the process is up; `/health/ready`
 returns 503 when the database does not answer.
 
@@ -61,7 +65,7 @@ returns 503 when the database does not answer.
 
 | File            | Used by                          | Contains                                                   |
 | --------------- | -------------------------------- | ---------------------------------------------------------- |
-| `.env`          | The API                          | Restricted logins: `digi_app` and `digi_auth`              |
+| `.env`          | The API                          | Restricted logins, web origin and identifier hash key      |
 | `.env.database` | Docker, setup, migrations, tests | Administrator and migration logins; never given to the API |
 
 `pnpm db:setup` applies changed role passwords. The administrator password is fixed when the volume is
@@ -92,6 +96,7 @@ pnpm build
 - Never commit `.env`, `.env.database` or any secret. Add new API variables to `.env.example` and `apps/api/src/config/env.ts`.
 - Reach tenant data only through `TenantDatabase.run`, and record an audit event with identifiers and field
   names only, never patient details.
+- Every route declares `@Public()` or `@SignedIn()`; otherwise it is refused.
 - Raw database clients stay inside `apps/api/src/database`. Lint blocks importing them elsewhere.
 - A migration that changes policies or grants must also update the approved list in
   `apps/api/test/catalogue.integration.test.ts`.

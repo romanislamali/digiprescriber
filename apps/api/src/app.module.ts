@@ -1,6 +1,7 @@
 import { resolve } from 'node:path';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { AuthenticationModule } from './authentication/authentication.module.js';
 import { validateEnv } from './config/env.js';
 import { HealthModule } from './health/health.module.js';
 
@@ -12,6 +13,7 @@ import { HealthModule } from './health/health.module.js';
       envFilePath: resolve(import.meta.dirname, '../../../.env'),
       validate: validateEnv,
     }),
+    AuthenticationModule,
     HealthModule,
   ],
 })
