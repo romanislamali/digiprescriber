@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="bn">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>প্রেসক্রিপশনের বিন্যাসের নমুনা</title>
+    <style>
+      :root {
+        --c: #0f766e;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #e2e8f0;
+        color: #0f172a;
+        font:
+          15px/1.5 'Noto Sans Bengali',
+          'Noto Sans',
+          sans-serif;
+      }
+      .bar {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        background: #fff;
+        border-bottom: 1px solid #cbd5e1;
+        padding: 10px 16px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+      }
+      .bar button {
+        font: inherit;
+        padding: 6px 12px;
+        border: 1px solid #94a3b8;
+        border-radius: 8px;
+        background: #fff;
+        cursor: pointer;
+      }
+      .bar button[aria-pressed='true'] {
+        background: #0f172a;
+        color: #fff;
+      }
+      .bar .color {
+        width: 30px;
+        height: 30px;
+        padding: 0;
+        border-radius: 50%;
+      }
+      .bar .color[aria-pressed='true'] {
+        outline: 3px solid #0f172a;
+        outline-offset: 2px;
+      }
+      #about {
+        flex-basis: 100%;
+        margin: 0;
+        color: #334155;
+      }
+      .page {
+        position: relative;
+        width: 210mm;
+        min-height: 297mm;
+        margin: 20px auto;
+        background: #fff;
+        padding: 12mm;
+        display: flex;
+        flex-direction: column;
+        box-shadow: 0 2px 12px #0003;
+        overflow: hidden;
+      }
+      .page::before {
+        content: 'খসড়া · নমুনা';
+        position: absolute;
+        top: 45%;
+        left: 0;
+        right: 0;
+        text-align: center;
+        font-size: 80px;
+        font-weight: 700;
+        color: #64748b1f;
+        transform: rotate(-28deg);
+        pointer-events: none;
+      }
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      header {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10mm;
+        padding-bottom: 4mm;
+        border-bottom: 2px solid var(--c);
+      }
+      header h2 {
+        font-size: 21px;
+        color: var(--c);
+        line-height: 1.3;
+      }
+      header .bn {
+        text-align: right;
+      }
+      header .clinic {
+        display: none;
+      }
+      .small {
+        font-size: 13px;
+        color: #334155;
+      }
+      .patient {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 2px 8mm;
+        padding: 2.5mm 0;
+        border-bottom: 1px solid #94a3b8;
+      }
+      .patient b {
+        font-weight: 600;
+      }
+      .body {
+        flex: 1;
+        display: grid;
+        grid-template-columns: 34% 1fr;
+      }
+      .left {
+        border-right: 1px solid #94a3b8;
+        padding: 5mm 5mm 5mm 0;
+      }
+      .right {
+        padding: 5mm 0 5mm 6mm;
+      }
+      .left section,
+      .right section {
+        margin-bottom: 5mm;
+      }
+      h3 {
+        font-size: 15px;
+        color: var(--c);
+      }
+      .rx {
+        font: 700 30px/1 serif;
+        color: var(--c);
+        margin-bottom: 3mm;
+      }
+      ol {
+        margin: 0;
+        padding-left: 6mm;
+      }
+      li {
+        margin-bottom: 3.5mm;
+      }
+      li b {
+        display: block;
+      }
+      .sign {
+        margin-top: auto;
+        align-self: flex-end;
+        text-align: center;
+        border-top: 1px solid #475569;
+        padding-top: 1mm;
+        width: 55mm;
+      }
+      footer {
+        margin-top: 5mm;
+        padding-top: 3mm;
+        border-top: 2px solid var(--c);
+        display: flex;
+        justify-content: space-between;
+        gap: 8mm;
+      }
+
+      /* 2: the chamber's name leads */
+      .centre header {
+        grid-template-columns: 1fr 1fr;
+      }
+      .centre header .clinic {
+        display: block;
+        grid-column: 1 / -1;
+        text-align: center;
+      }
+      .centre header .clinic h2 {
+        font-size: 25px;
+      }
+      .centre header > div:not(.clinic) h2 {
+        font-size: 18px;
+      }
+      /* 3: coloured header */
+      .band {
+        padding-top: 0;
+      }
+      .band header {
+        margin: 0 -12mm;
+        padding: 9mm 12mm 6mm;
+        background: var(--c);
+        border: 0;
+      }
+      .band header * {
+        color: #fff;
+      }
+      .band .patient {
+        margin: 4mm 0 0;
+        padding: 3mm 4mm;
+        border: 0;
+        border-radius: 8px;
+        background: #f1f5f9;
+      }
+      .band .left {
+        border: 0;
+        background: #f8fafc;
+        padding: 5mm 4mm;
+        margin-top: 4mm;
+        border-radius: 8px;
+      }
+      /* 4: the doctor's own printed pad */
+      .pad header,
+      .pad footer {
+        visibility: hidden;
+      }
+      .pad .gap {
+        display: grid;
+      }
+      .gap {
+        display: none;
+        position: absolute;
+        left: 12mm;
+        right: 12mm;
+        place-items: center;
+        border: 1px dashed #94a3b8;
+        color: #64748b;
+      }
+      .gap.top {
+        top: 8mm;
+        height: 32mm;
+      }
+      .gap.end {
+        bottom: 8mm;
+        height: 18mm;
+      }
+      /* 5: one column */
+      .single .body {
+        display: block;
+      }
+      .single .left {
+        border: 0;
+        border-bottom: 1px solid #94a3b8;
+        padding: 4mm 0 0;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0 8mm;
+      }
+      .single .right {
+        padding-left: 0;
+      }
+      /* 6: A5 */
+      .a5 {
+        width: 148mm;
+        min-height: 210mm;
+        padding: 8mm;
+        font-size: 12px;
+      }
+      .a5 header h2 {
+        font-size: 16px;
+      }
+      .a5 h3 {
+        font-size: 12px;
+      }
+      .a5 .small {
+        font-size: 10.5px;
+      }
+      .a5 .rx {
+        font-size: 22px;
+      }
+      .a5 li {
+        margin-bottom: 2mm;
+      }
+      .a5 section {
+        margin-bottom: 3mm !important;
+      }
+      .a5.page::before {
+        font-size: 56px;
+      }
+
+      @media print {
+        .bar {
+          display: none;
+        }
+        body {
+          background: #fff;
+        }
+        .page {
+          margin: 0;
+          box-shadow: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <nav class="bar" aria-label="বিন্যাস বাছাই"><p id="about" aria-live="polite"></p></nav>
+    <main class="page">
+      <div class="gap top">এখানে ডাক্তারের নিজের ছাপানো প্যাডের শিরোনাম থাকবে</div>
+      <header>
+        <div class="clinic">
+          <h2>কাল্পনিক চেম্বার</h2>
+          <p class="small">কাল্পনিক সড়ক, ঢাকা</p>
+        </div>
+        <div lang="en">
+          <h2>Dr. Sample Doctor</h2>
+          <p class="small">
+            Degrees<br />Specialty<br />Designation, Institution<br />BMDC Reg. No.: (sample)
+          </p>
+        </div>
+        <div class="bn">
+          <h2>ডা. নমুনা চিকিৎসক</h2>
+          <p class="small">
+            ডিগ্রি<br />বিশেষজ্ঞতা<br />পদবি, প্রতিষ্ঠান<br />বিএমডিসি রেজি. নং: (নমুনা)
+          </p>
+        </div>
+      </header>
+      <div class="patient">
+        <span><b>নাম:</b> কাল্পনিক রোগী</span><span><b>বয়স:</b> ৪০ বছর</span
+        ><span><b>লিঙ্গ:</b> নারী</span><span><b>তারিখ:</b> ৩১/১২/২০২৬</span>
+      </div>
+      <div class="body">
+        <div class="left">
+          <section>
+            <h3>C/C</h3>
+            <p>রোগীর সমস্যা</p>
+          </section>
+          <section>
+            <h3>H/O</h3>
+            <p>আগের রোগের ইতিহাস</p>
+          </section>
+          <section>
+            <h3>O/E</h3>
+            <p>BP: ____<br />Pulse: ____<br />Weight: ____</p>
+          </section>
+          <section>
+            <h3>Diagnosis</h3>
+            <p>রোগনির্ণয়</p>
+          </section>
+          <section>
+            <h3>Investigations</h3>
+            <p>১. প্রথম টেস্ট<br />২. দ্বিতীয় টেস্ট</p>
+          </section>
+        </div>
+        <div class="right">
+          <div class="rx">℞</div>
+          <section>
+            <ol>
+              <li>
+                <b>Tab. কাল্পনিক ওষুধ ক</b>১ + ০ + ১ &nbsp;·&nbsp; খাওয়ার পরে &nbsp;·&nbsp; __ দিন
+              </li>
+              <li>
+                <b>Cap. কাল্পনিক ওষুধ খ</b>১ + ০ + ০ &nbsp;·&nbsp; খাওয়ার আগে &nbsp;·&nbsp; __ দিন
+              </li>
+              <li><b>Syp. কাল্পনিক ওষুধ গ</b>ডাক্তারের নিজের লেখা নির্দেশনা</li>
+            </ol>
+          </section>
+          <section>
+            <h3>পরামর্শ</h3>
+            <p>ডাক্তারের লেখা পরামর্শ</p>
+          </section>
+          <section>
+            <h3>ফলো-আপ</h3>
+            <p>__ দিন পর আবার আসবেন</p>
+          </section>
+        </div>
+      </div>
+      <div class="sign small">চিকিৎসকের স্বাক্ষর</div>
+      <footer class="small">
+        <span><b>চেম্বার:</b> কাল্পনিক চেম্বার, ঢাকা</span><span><b>সময়:</b> (নমুনা)</span
+        ><span><b>সিরিয়াল:</b> (নমুনা)</span>
+      </footer>
+      <div class="gap end">প্যাডের নিচের ছাপানো অংশ</div>
+    </main>
+    <script>
+      const layouts = [
+        ['classic', '১. ক্লাসিক', 'বাঁয়ে ইংরেজি, ডানে বাংলা পরিচয়। বাঁ কলামে রোগের বিবরণ, ডানে ওষুধ।'],
+        ['centre', '২. চেম্বার-প্রধান', 'চেম্বার বা হাসপাতালের নাম মাঝখানে, নিচে ডাক্তারের পরিচয়।'],
+        ['band', '৩. রঙিন', 'পরিচয় রঙিন অংশে, রোগের বিবরণ হালকা ঘরে।'],
+        [
+          'pad',
+          '৪. ছাপানো প্যাড',
+          'উপরে-নিচে ফাঁকা থাকে, ডাক্তারের নিজের ছাপানো প্যাডে প্রিন্ট করার জন্য।',
+        ],
+        [
+          'single',
+          '৫. এক কলাম',
+          'উপরে রোগের বিবরণ, নিচে পুরো চওড়ায় ওষুধ। বেশি ওষুধ বা লম্বা নির্দেশনার জন্য।',
+        ],
+        ['a5', '৬. ছোট কাগজ (A5)', 'ক্লাসিক বিন্যাস, অর্ধেক মাপের কাগজে।'],
+      ];
+      const colours = [
+        ['#0f766e', 'সবুজ'],
+        ['#1d4ed8', 'নীল'],
+        ['#9f1239', 'মেরুন'],
+        ['#1e293b', 'কালো'],
+      ];
+      const bar = document.querySelector('.bar'),
+        page = document.querySelector('.page'),
+        about = document.querySelector('#about');
+      const group = (items, make, pick) => {
+        const buttons = items.map((item) => {
+          const b = document.createElement('button');
+          make(b, item);
+          b.onclick = () => {
+            buttons.forEach((x) => x.setAttribute('aria-pressed', x === b));
+            pick(item);
+          };
+          bar.insertBefore(b, about);
+          return b;
+        });
+        return buttons;
+      };
+      const start = Math.max(
+        0,
+        layouts.findIndex(([id]) => '#' + id === location.hash),
+      );
+      group(
+        layouts,
+        (b, [, name]) => {
+          b.textContent = name;
+        },
+        ([id, , text]) => {
+          page.className = 'page ' + id;
+          about.textContent = text;
+        },
+      )[start].click();
+      group(
+        colours,
+        (b, [c, name]) => {
+          b.className = 'color';
+          b.style.background = c;
+          b.ariaLabel = name;
+          b.title = name;
+        },
+        ([c]) => document.documentElement.style.setProperty('--c', c),
+      )[0].click();
+    </script>
+  </body>
+</html>

@@ -659,6 +659,7 @@ and qualified Bangladesh legal advice are still required before real patient dat
 | [0005](../decisions/0005-server-side-sessions.md)                  | Sessions, CSRF protection and MFA           |
 | [0006](../decisions/0006-permissions-in-code.md)                   | Permissions in code and doctor verification |
 | [0007](../decisions/0007-audit-logging.md)                         | Transactional, append-only audit events     |
+| [0008](../decisions/0008-prescription-drafts-and-versions.md)      | Prescription drafts and finalized versions  |
 
 The decisions are accepted.
 

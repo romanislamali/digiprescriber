@@ -19,6 +19,9 @@
 
 The SQL is authoritative. It holds the checks, grants, policies and functions that Prisma cannot express.
 
+[04-prescription-drafts.sql](04-prescription-drafts.sql) is a separate proposal, explained in
+[prescription drafts](../prescription-drafts.md).
+
 **Not included:** consultations, prescriptions, medicines, chambers, attachments and subscriptions. Each
 needs its own review. The prescription schema must enforce doctor verification in the database.
 
